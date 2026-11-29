@@ -43,10 +43,11 @@ export default function NetworkMesh3D({
 
     const width = container.clientWidth || 400;
     const height = container.clientHeight || 260;
+    const aspect = width / height;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-    camera.position.set(0, 2.2, 8.8);
+    const camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 100);
+    camera.position.set(0, 2.2, aspect < 1.15 ? 10.6 : 8.8);
     camera.lookAt(0, 0, 0);
 
     renderer.setSize(width, height);
@@ -358,7 +359,9 @@ export default function NetworkMesh3D({
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (w === 0 || h === 0) return;
-      camera.aspect = w / h;
+      const asp = w / h;
+      camera.aspect = asp;
+      camera.position.z = asp < 1.15 ? 10.6 : 8.8;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -392,29 +395,30 @@ export default function NetworkMesh3D({
   return (
     <div className="relative rounded-xl bg-gradient-to-b from-[#0a1428]/90 to-[#060b16]/95 border border-cyan-500/30 overflow-hidden shadow-[0_8px_32px_rgba(6,182,212,0.12)]">
       {/* Top Floating Badge */}
-      <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between pointer-events-none z-10">
-        <div className="flex items-center space-x-2 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-cyan-500/30 text-[11px] font-semibold text-cyan-300">
+      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5 pointer-events-none z-10">
+        <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-cyan-500/30 text-[10px] sm:text-[11px] font-semibold text-cyan-300 shrink-0">
           <span className={`w-2 h-2 rounded-full ${isCaseSolved ? 'bg-emerald-400' : 'bg-cyber-cyan animate-pulse'}`} />
-          <span>3D Relay Constellation</span>
+          <span>3D Constellation</span>
         </div>
 
-        <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-slate-700/70 text-[10px] text-slate-400">
-          <Rotate3d className="w-3 h-3 text-cyan-400" />
-          <span>Drag to rotate • Click node to open</span>
+        <div className="flex items-center space-x-1 px-2 sm:px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-slate-700/70 text-[10px] text-slate-400">
+          <Rotate3d className="w-3 h-3 text-cyan-400 shrink-0" />
+          <span className="sm:hidden">Drag • Tap node</span>
+          <span className="hidden sm:inline">Drag to rotate • Click node to open</span>
         </div>
       </div>
 
       {/* 3D Canvas Container */}
-      <div ref={mountRef} className={`w-full ${heightClass}`} />
+      <div ref={mountRef} className={`w-full ${heightClass} touch-none`} />
 
       {/* Hovered Node Interactive Tooltip Bar */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none z-10">
+      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 max-w-[calc(100%-1.5rem)] pointer-events-none z-10">
         {hoveredNode ? (
-          <div className="px-3.5 py-1.5 rounded-full bg-[#09152b]/95 backdrop-blur-md border border-cyber-cyan text-xs flex items-center space-x-2 shadow-[0_0_20px_rgba(6,182,212,0.3)]">
-            <MousePointerClick className="w-3.5 h-3.5 text-cyber-cyan" />
-            <span className="font-bold text-white">{hoveredNode.name}</span>
-            <span className="text-slate-400 font-mono text-[11px]">({hoveredNode.id})</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+          <div className="px-3 py-1.5 rounded-full bg-[#09152b]/95 backdrop-blur-md border border-cyber-cyan text-[11px] sm:text-xs flex items-center space-x-2 shadow-[0_0_20px_rgba(6,182,212,0.3)] truncate">
+            <MousePointerClick className="w-3.5 h-3.5 text-cyber-cyan shrink-0" />
+            <span className="font-bold text-white truncate">{hoveredNode.name}</span>
+            <span className="hidden sm:inline text-slate-400 font-mono text-[11px]">({hoveredNode.id})</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
               hoveredNode.statusLabel === 'Restored' || hoveredNode.statusLabel === 'Online'
                 ? 'bg-emerald-500/20 text-emerald-300'
                 : hoveredNode.statusLabel === 'Target Objective'
@@ -425,8 +429,8 @@ export default function NetworkMesh3D({
             </span>
           </div>
         ) : (
-          <div className="px-3 py-1 rounded-full bg-black/40 backdrop-blur-sm border border-slate-800/80 text-[11px] text-slate-400">
-            {isCaseSolved ? 'All 6 network services restored in 3D mesh' : 'Hover any orbiting crystal node to inspect'}
+          <div className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-sm border border-slate-800/80 text-[10px] sm:text-[11px] text-slate-400 whitespace-nowrap truncate">
+            {isCaseSolved ? 'All 6 network services restored' : 'Tap any 3D node to navigate'}
           </div>
         )}
       </div>

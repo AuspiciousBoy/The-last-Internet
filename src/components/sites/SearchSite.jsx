@@ -251,13 +251,13 @@ export default function SearchSite() {
                   }}
                   className="group p-4 rounded-xl bg-[#0a1222]/85 hover:bg-[#101c34] border border-slate-800 hover:border-cyber-cyan/60 cursor-pointer transition-all shadow-sm"
                 >
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <span className="text-[11px] font-medium text-cyber-cyan px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25">
                       {res.category}
                     </span>
-                    <span className="text-xs text-slate-400 group-hover:text-cyber-cyan transition flex items-center font-mono">
-                      {res.url}
-                      <ArrowRight className="w-3.5 h-3.5 ml-1.5 transition-transform group-hover:translate-x-1" />
+                    <span className="text-[11px] sm:text-xs text-slate-400 group-hover:text-cyber-cyan transition flex items-center font-mono max-w-full truncate">
+                      <span className="truncate">{res.url}</span>
+                      <ArrowRight className="w-3.5 h-3.5 ml-1.5 shrink-0 transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>
                   <h3 className="text-base font-semibold text-white group-hover:text-cyan-300 transition mb-1">
@@ -329,7 +329,7 @@ export default function SearchSite() {
                   driveUnlocked={driveUnlocked}
                   isCaseSolved={isCaseSolved}
                   onNavigate={navigateTo}
-                  heightClass="h-64"
+                  heightClass="h-56 sm:h-64"
                 />
               </div>
             </div>

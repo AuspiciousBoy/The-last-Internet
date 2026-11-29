@@ -121,24 +121,24 @@ export default function GameIntroModal({ isOpen, onClose, onStartInvestigation }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#060911]/95 backdrop-blur-xl flex items-center justify-center p-4 md:p-8 font-mono select-none">
+    <div className="fixed inset-0 z-50 bg-[#060911]/95 backdrop-blur-xl flex items-center justify-center p-3 sm:p-4 md:p-8 font-mono select-none">
       {/* 3D Glass Cyber Card */}
-      <div className="max-w-4xl w-full h-[620px] max-h-[92vh] bg-[#0c1220] border-2 border-cyan-500/40 rounded-2xl shadow-[0_0_50px_rgba(6,182,212,0.15)] flex flex-col relative overflow-hidden">
+      <div className="max-w-4xl w-full max-h-[92dvh] min-h-[460px] bg-[#0c1220] border border-cyan-500/40 rounded-2xl shadow-[0_0_50px_rgba(6,182,212,0.15)] flex flex-col relative overflow-hidden">
         
         {/* Top Header Row with Window buttons & Page indicator */}
-        <div className="px-6 py-3.5 bg-[#080d18] border-b border-cyber-border flex items-center justify-between text-xs">
-          <div className="flex items-center space-x-3">
-            <div className="flex space-x-1.5">
+        <div className="px-4 sm:px-6 py-3 bg-[#080d18] border-b border-cyber-border flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="hidden sm:flex space-x-1.5 shrink-0">
               <span className="w-3 h-3 rounded-full bg-red-500/80 inline-block" />
               <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
               <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
             </div>
-            <span className="text-cyber-cyan font-bold tracking-wider text-[11px]">
+            <span className="text-cyber-cyan font-bold tracking-wider text-[10px] sm:text-[11px] truncate">
               {slide.badge}
             </span>
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3 shrink-0">
             <span className="text-slate-400 text-[11px] font-bold">
               {slide.pageNumber}
             </span>
@@ -153,7 +153,7 @@ export default function GameIntroModal({ isOpen, onClose, onStartInvestigation }
         </div>
 
         {/* Dynamic Presentation Body */}
-        <div className="flex-1 overflow-y-auto p-6 md:p-8 flex flex-col justify-between">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 flex flex-col justify-between">
           <div>
             <h1 className="text-2xl md:text-4xl font-extrabold text-white mb-3 tracking-tight font-sans">
               {slide.title}
@@ -325,7 +325,7 @@ export default function GameIntroModal({ isOpen, onClose, onStartInvestigation }
           </div>
 
           {/* Bottom Navigation Buttons */}
-          <div className="pt-4 border-t border-cyber-border flex items-center justify-between">
+          <div className="pt-4 border-t border-cyber-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {slide.teamInfo ? (
               <div className="text-xs text-slate-400 font-mono">
                 <span className="text-white font-bold">{slide.teamInfo.team}</span> · {slide.teamInfo.lead}
@@ -334,7 +334,7 @@ export default function GameIntroModal({ isOpen, onClose, onStartInvestigation }
               <button
                 onClick={prevSlide}
                 disabled={currentSlide === 0}
-                className={`px-3 py-1.5 rounded-lg border border-cyber-border text-xs flex items-center space-x-1 ${
+                className={`px-3 py-1.5 rounded-lg border border-cyber-border text-xs flex items-center justify-center space-x-1 ${
                   currentSlide === 0 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-[#15233c] text-white'
                 }`}
               >
@@ -343,17 +343,17 @@ export default function GameIntroModal({ isOpen, onClose, onStartInvestigation }
               </button>
             )}
 
-            <div className="flex space-x-2">
+            <div className="flex flex-wrap gap-2 justify-end">
               <button
                 onClick={onStartInvestigation}
-                className="px-4 py-2 rounded-lg bg-cyber-cyan/10 hover:bg-cyber-cyan/20 border border-cyber-cyan/40 text-cyber-cyan text-xs font-bold transition"
+                className="px-3.5 sm:px-4 py-2 rounded-lg bg-cyber-cyan/10 hover:bg-cyber-cyan/20 border border-cyber-cyan/40 text-cyber-cyan text-xs font-bold transition"
               >
                 Skip to Investigation
               </button>
 
               <button
                 onClick={nextSlide}
-                className="px-5 py-2 rounded-lg bg-cyber-cyan hover:bg-cyan-400 text-black text-xs font-bold transition flex items-center space-x-1.5 shadow-lg shadow-cyan-950/50"
+                className="px-4 sm:px-5 py-2 rounded-lg bg-cyber-cyan hover:bg-cyan-400 text-black text-xs font-bold transition flex items-center space-x-1.5 shadow-lg shadow-cyan-950/50"
               >
                 <span>{currentSlide === slides.length - 1 ? "LAUNCH GAME SHELL" : "Next Slide"}</span>
                 <ChevronRight className="w-4 h-4" />

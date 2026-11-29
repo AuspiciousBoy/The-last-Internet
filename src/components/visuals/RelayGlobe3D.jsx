@@ -122,10 +122,12 @@ export default function RelayGlobe3D({
 
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 380;
+    const initialAspect = width / height;
+    const defaultZoom = initialAspect < 1.15 ? 8.6 : 7.2;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.3, 7.2);
+    const camera = new THREE.PerspectiveCamera(42, initialAspect, 0.1, 100);
+    camera.position.set(0, 0.3, defaultZoom);
 
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -320,7 +322,7 @@ export default function RelayGlobe3D({
     let dragDist = 0;
     let prevX = 0;
     let prevY = 0;
-    let targetZoom = 7.2;
+    let targetZoom = defaultZoom;
     let currentHoverNodeId = null;
 
     const updatePointer = (e) => {
@@ -451,7 +453,9 @@ export default function RelayGlobe3D({
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (w === 0 || h === 0) return;
-      camera.aspect = w / h;
+      const asp = w / h;
+      camera.aspect = asp;
+      targetZoom = asp < 1.15 ? 8.6 : 7.2;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -488,14 +492,15 @@ export default function RelayGlobe3D({
   }
 
   return (
-    <div className="relative w-full h-full min-h-[340px] flex items-center justify-center">
+    <div className="relative w-full h-full min-h-[300px] sm:min-h-[340px] flex items-center justify-center">
       {/* 3D Globe Canvas */}
-      <div ref={mountRef} className="w-full h-full min-h-[340px]" />
+      <div ref={mountRef} className="w-full h-full min-h-[300px] sm:min-h-[340px] touch-none" />
 
       {/* Top-Left Hint Pill */}
-      <div className="absolute top-3 left-3 pointer-events-none flex items-center space-x-2 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-cyan-500/30 text-[11px] text-slate-300">
-        <Rotate3d className="w-3.5 h-3.5 text-cyber-cyan" />
-        <span>Drag to rotate globe • Scroll to zoom • Click 3D pins</span>
+      <div className="absolute top-2.5 left-2.5 pointer-events-none flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-cyan-500/30 text-[10px] sm:text-[11px] text-slate-300 max-w-[calc(100%-7.5rem)] truncate">
+        <Rotate3d className="w-3.5 h-3.5 text-cyber-cyan shrink-0" />
+        <span className="sm:hidden truncate">Drag • Tap pins</span>
+        <span className="hidden sm:inline truncate">Drag to rotate • Scroll to zoom • Click 3D pins</span>
       </div>
 
       {/* Re-enable Auto Spin Button */}
@@ -505,7 +510,7 @@ export default function RelayGlobe3D({
           sfx.playClick();
           targetRotRef.current.autoSpin = true;
         }}
-        className="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-black/60 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyber-cyan text-[11px] text-slate-300 hover:text-white flex items-center space-x-1 transition"
+        className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/65 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyber-cyan text-[10px] sm:text-[11px] text-slate-300 hover:text-white flex items-center space-x-1 transition"
         title="Resume orbital spin"
       >
         <LocateFixed className="w-3.5 h-3.5 text-cyber-cyan" />
@@ -514,11 +519,11 @@ export default function RelayGlobe3D({
 
       {/* Bottom Hover Tooltip */}
       {hoveredNode && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none px-4 py-2 rounded-full bg-[#09152b]/95 backdrop-blur-md border border-cyber-cyan text-xs flex items-center space-x-2.5 shadow-[0_0_25px_rgba(6,182,212,0.3)]">
-          <MousePointerClick className="w-3.5 h-3.5 text-cyber-cyan" />
-          <span className="font-bold text-white">{hoveredNode.name}</span>
-          <span className="text-slate-400 font-mono text-[11px]">{hoveredNode.coords}</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[calc(100%-1.5rem)] pointer-events-none px-3.5 py-1.5 rounded-full bg-[#09152b]/95 backdrop-blur-md border border-cyber-cyan text-xs flex items-center space-x-2 shadow-[0_0_25px_rgba(6,182,212,0.3)] truncate">
+          <MousePointerClick className="w-3.5 h-3.5 text-cyber-cyan shrink-0" />
+          <span className="font-bold text-white truncate">{hoveredNode.name}</span>
+          <span className="hidden sm:inline text-slate-400 font-mono text-[11px]">{hoveredNode.coords}</span>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
             hoveredNode.status.includes('STANDBY') ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
           }`}>
             {hoveredNode.status}

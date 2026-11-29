@@ -51,10 +51,11 @@ export default function VaultCore3D({
 
     const width = container.clientWidth || 320;
     const height = container.clientHeight || 200;
+    const aspect = width / height;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
-    camera.position.set(0, 0.3, 5.4);
+    const camera = new THREE.PerspectiveCamera(44, aspect, 0.1, 100);
+    camera.position.set(0, 0.3, aspect < 1.15 ? 6.2 : 5.4);
 
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -250,7 +251,9 @@ export default function VaultCore3D({
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (w === 0 || h === 0) return;
-      camera.aspect = w / h;
+      const asp = w / h;
+      camera.aspect = asp;
+      camera.position.z = asp < 1.15 ? 6.2 : 5.4;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -296,7 +299,7 @@ export default function VaultCore3D({
           <span>Interactive 3D</span>
         </span>
       </div>
-      <div ref={mountRef} className={`w-full ${heightClass}`} />
+      <div ref={mountRef} className={`w-full ${heightClass} touch-none`} />
     </div>
   );
 }

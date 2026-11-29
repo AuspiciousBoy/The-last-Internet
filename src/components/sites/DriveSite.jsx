@@ -129,17 +129,17 @@ export default function DriveSite() {
 
   if (!driveUnlocked) {
     return (
-      <div className="h-full flex items-center justify-center bg-transparent p-4 sm:p-6 text-slate-200 overflow-y-auto">
-        <div className="max-w-3xl w-full bg-[#070e1d]/95 border border-amber-500/40 rounded-2xl p-6 sm:p-7 shadow-[0_16px_50px_rgba(0,0,0,0.7)] relative grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+      <div className="h-full flex items-start sm:items-center justify-center bg-transparent p-4 sm:p-6 text-slate-200 overflow-y-auto">
+        <div className="max-w-3xl w-full bg-[#070e1d]/95 border border-amber-500/40 rounded-2xl p-5 sm:p-7 shadow-[0_16px_50px_rgba(0,0,0,0.7)] relative grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-center my-auto">
           {/* Left: Live 3D Tesseract Vault Lock */}
-          <div className="md:col-span-5 space-y-3">
+          <div className="md:col-span-5 space-y-2">
             <VaultCore3D
               mode="vault"
               unlocked={driveUnlocked}
               inputEnergy={passphraseInput.length}
               errorShake={errorShake}
               solved={isCaseSolved}
-              heightClass="h-56"
+              heightClass="h-44 sm:h-56"
             />
             <p className="text-[11px] text-center text-slate-400">
               3D Cold Vault Tesseract responds live to passphrase entry.
@@ -234,9 +234,9 @@ export default function DriveSite() {
 
   return (
     <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden">
-      {/* Sidebar */}
+      {/* Sidebar (Horizontal scrollable file cards on mobile, sidebar + 3D Core on md+) */}
       <div className="w-full md:w-80 border-b md:border-b-0 md:border-r border-slate-800 bg-[#060b16]/95 flex flex-col shrink-0">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-3.5 py-2.5 md:p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <HardDrive className="w-4 h-4 text-cyber-cyan" />
             <span className="font-bold text-white text-sm">DRIVE<span className="text-cyber-cyan">.NET</span></span>
@@ -246,8 +246,8 @@ export default function DriveSite() {
           </span>
         </div>
 
-        {/* Live 3D Decrypted Vault Core Widget */}
-        <div className="p-3 border-b border-slate-800/80">
+        {/* Live 3D Decrypted Vault Core Widget (Desktop/Tablet sidebar) */}
+        <div className="hidden md:block p-3 border-b border-slate-800/80">
           <VaultCore3D
             mode="vault"
             unlocked={true}
@@ -258,11 +258,11 @@ export default function DriveSite() {
           />
         </div>
 
-        <div className="px-3.5 py-2 text-[11px] font-mono text-slate-400 border-b border-slate-800/70">
+        <div className="hidden md:block px-3.5 py-2 text-[11px] font-mono text-slate-400 border-b border-slate-800/70">
           MOUNT: <span className="text-cyber-cyan font-bold">/quarantine/archive</span>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <div className="flex md:flex-col overflow-x-auto md:overflow-y-auto p-2.5 gap-2 md:gap-0 md:space-y-2 no-scrollbar md:flex-1">
           {mystery.driveData.files.map(f => {
             const isSel = selectedFile?.id === f.id;
             const isTarget = f.id === mystery.dossierKey;
@@ -274,10 +274,10 @@ export default function DriveSite() {
                   sfx.playClick();
                   setSelectedFile(f);
                 }}
-                className={`p-3 border cursor-pointer transition ${
+                className={`min-w-[195px] max-w-[230px] md:max-w-none md:min-w-0 shrink-0 p-3 rounded-xl border cursor-pointer transition ${
                   isSel
-                    ? isTarget ? 'bg-[#1a180d] border-amber-400' : 'bg-[#0c1830] border-cyber-cyan'
-                    : 'bg-[#060b16] border-cyber-border/70 hover:border-slate-500'
+                    ? isTarget ? 'bg-[#1a180d] border-amber-400' : 'bg-[#0e1b33] border-cyber-cyan/70'
+                    : 'bg-[#0a1222]/80 border-slate-800 hover:border-slate-600'
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
@@ -302,28 +302,28 @@ export default function DriveSite() {
       </div>
 
       {/* Main File Viewer & Case Conclusion Portal */}
-      <div className="flex-1 overflow-y-auto p-6 md:p-8 flex flex-col">
-        <div className="max-w-4xl w-full mx-auto space-y-6">
-          <div className="bg-[#081020] border border-cyber-border p-5">
-            <div className="flex items-center justify-between mb-3 border-b border-cyber-border/60 pb-3">
-              <div>
-                <span className="text-[10px] text-cyber-cyan uppercase tracking-wider block">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 md:p-8 flex flex-col">
+        <div className="max-w-4xl w-full mx-auto space-y-5 sm:space-y-6">
+          <div className="bg-[#0a1222]/90 border border-slate-800 rounded-xl p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 mb-3 border-b border-slate-800 pb-3">
+              <div className="min-w-0">
+                <span className="text-[10px] text-cyber-cyan font-mono uppercase tracking-wider block">
                   FILE_INSPECTOR // {selectedFile.type}
                 </span>
-                <h2 className="text-base font-bold text-white font-sans">
+                <h2 className="text-sm sm:text-base font-bold text-white truncate">
                   {selectedFile.id === mystery.dossierKey ? selectedFile.decryptedName : selectedFile.name}
                 </h2>
               </div>
-              <span className="text-xs text-slate-400">{selectedFile.size}</span>
+              <span className="text-xs text-slate-400 shrink-0">{selectedFile.size}</span>
             </div>
 
-            <div className="bg-[#040812] border border-cyber-border/60 p-4 text-xs md:text-sm text-slate-300 whitespace-pre-wrap leading-relaxed">
+            <div className="bg-[#040812] border border-slate-800/80 rounded-xl p-3.5 sm:p-4 text-xs sm:text-sm text-slate-300 whitespace-pre-wrap leading-relaxed font-mono break-words">
               {selectedFile.content}
             </div>
           </div>
 
           {selectedFile.id === mystery.dossierKey && (
-            <div className="bg-[#0a1326] border-2 border-amber-500/70 p-6 relative">
+            <div className="bg-[#0a1326] border border-amber-500/60 rounded-xl p-4 sm:p-6 relative">
               <div className="flex items-center space-x-2 text-amber-400 mb-2">
                 <ShieldAlert className="w-5 h-5 animate-pulse" />
                 <h3 className="text-sm font-bold tracking-wider">

@@ -27,9 +27,9 @@ export default function ForumSite() {
 
   return (
     <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden">
-      {/* Left board channel list */}
+      {/* Left board channel list (Horizontal strip on mobile, sidebar on md+) */}
       <div className="w-full md:w-72 border-b md:border-b-0 md:border-r border-slate-800 bg-[#060b16]/90 flex flex-col shrink-0">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-3.5 py-2.5 md:p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <MessageSquare className="w-4 h-4 text-cyber-cyan" />
             <span className="font-bold text-white text-sm">
@@ -42,12 +42,12 @@ export default function ForumSite() {
           </span>
         </div>
 
-        <div className="px-4 py-2.5 border-b border-slate-800/70 text-[11px] text-slate-400 flex items-center justify-between">
+        <div className="hidden md:flex px-4 py-2.5 border-b border-slate-800/70 text-[11px] text-slate-400 items-center justify-between">
           <span>Threads ({mystery.forumThreads.length})</span>
           <span className="text-amber-400 font-mono text-[10px]">P2P Mesh</span>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+        <div className="flex md:flex-col overflow-x-auto md:overflow-y-auto p-2.5 md:p-3 gap-2 md:gap-0 md:space-y-2 no-scrollbar md:flex-1">
           {mystery.forumThreads.map(t => {
             const isSel = t.id === activeThreadId;
             return (
@@ -57,7 +57,7 @@ export default function ForumSite() {
                   if (isSelectingInside(e.currentTarget)) return;
                   handleSelectThread(t);
                 }}
-                className={`p-3.5 rounded-xl border cursor-pointer transition ${
+                className={`min-w-[205px] max-w-[235px] md:max-w-none md:min-w-0 shrink-0 p-3 md:p-3.5 rounded-xl border cursor-pointer transition ${
                   isSel
                     ? 'bg-[#0e1b33] border-cyber-cyan/70 shadow-[0_0_15px_rgba(6,182,212,0.1)]'
                     : 'bg-[#0a1222]/80 border-slate-800 hover:border-slate-600'
@@ -77,7 +77,7 @@ export default function ForumSite() {
       </div>
 
       {/* Main Forum Post View */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 md:p-8 flex flex-col items-center">
         <div className="max-w-3xl w-full">
           <div className="bg-[#0a1222]/90 border border-slate-800 rounded-xl p-5 mb-5">
             <div className="flex items-center justify-between text-xs mb-2">
@@ -133,7 +133,7 @@ export default function ForumSite() {
               {activeThread.cluesEarned.map(clue => {
                 const isLogged = discoveredClues.some(d => d.id === clue.id);
                 return (
-                  <div key={clue.id} className="flex items-center justify-between bg-[#060b16] p-3 rounded-xl border border-slate-800 text-xs gap-3">
+                  <div key={clue.id} className="flex flex-col sm:flex-row sm:items-center justify-between bg-[#060b16] p-3 rounded-xl border border-slate-800 text-xs gap-3">
                     <div>
                       <span className="text-emerald-400 font-semibold mr-2">[{clue.category}]</span>
                       <span className="text-white font-mono">{clue.label}</span>

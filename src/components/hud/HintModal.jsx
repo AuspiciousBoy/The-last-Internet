@@ -8,8 +8,8 @@ export default function HintModal() {
   if (!isHintModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-text">
-      <div className="max-w-xl w-full bg-[#080f1e]/95 border border-amber-500/50 rounded-2xl p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] relative text-slate-200">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 select-text">
+      <div className="max-w-xl w-full max-h-[90dvh] flex flex-col bg-[#080f1e]/95 border border-amber-500/50 rounded-2xl p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] relative text-slate-200">
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-800 mb-4">
           <div className="flex items-center space-x-2.5 text-amber-400">
             <Lightbulb className="w-5 h-5" />

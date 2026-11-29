@@ -50,8 +50,8 @@ export default function SettingsModal({ isOpen, onClose }) {
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-text">
-      <div className="max-w-xl w-full bg-[#080f1e]/95 border border-cyan-500/40 rounded-2xl p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] relative text-slate-200">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 select-text">
+      <div className="max-w-xl w-full max-h-[90dvh] overflow-y-auto bg-[#080f1e]/95 border border-cyan-500/40 rounded-2xl p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)] relative text-slate-200">
         {/* Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-800 mb-5">
           <div className="flex items-center space-x-2.5 text-cyber-cyan">

@@ -40,7 +40,7 @@ export default function EvidenceDrawer() {
   }[currentStep];
 
   return (
-    <div className="fixed inset-y-0 right-0 w-full sm:w-[430px] bg-[#060b16]/95 backdrop-blur-xl border-l border-cyan-500/30 shadow-[-20px_0_50px_rgba(0,0,0,0.8)] z-50 flex flex-col text-slate-200">
+    <div className="fixed inset-y-0 right-0 w-full sm:w-[430px] h-[100dvh] bg-[#060b16]/95 backdrop-blur-xl border-l border-cyan-500/30 shadow-[-20px_0_50px_rgba(0,0,0,0.8)] z-50 flex flex-col text-slate-200">
       {/* Top Drawer Header */}
       <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-[#04070f]">
         <div className="flex items-center space-x-2.5">
