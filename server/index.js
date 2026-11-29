@@ -1,0 +1,192 @@
+import express from 'express';
+import cors from 'cors';
+import { generateMystery } from './mysteryData.js';
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+app.use(cors());
+app.use(express.json());
+
+let currentMystery = generateMystery("medium");
+
+let gameState = {
+  countdownSeconds: currentMystery.meta.initialCountdownSeconds,
+  discoveredClues: [],
+  unlockedSites: ['search.net', 'news.net', 'forum.net', 'mail.net', 'maps.net', 'drive.net'],
+  mailLoggedIn: false,
+  mapNodeUnlocked: false,
+  driveUnlocked: false,
+  openedFiles: [],
+  hypothesisSubmitted: null,
+  isVictory: false,
+  lastUpdated: new Date().toISOString()
+};
+
+// GET current dynamic state & seed
+app.get('/api/state', (req, res) => {
+  res.json({
+    success: true,
+    state: gameState,
+    meta: currentMystery.meta,
+    difficulty: currentMystery.difficulty.id
+  });
+});
+
+// POST change difficulty / re-generate procedural mystery
+app.post('/api/set-difficulty', (req, res) => {
+  const { difficulty } = req.body;
+  currentMystery = generateMystery(difficulty || "medium");
+  gameState = {
+    countdownSeconds: currentMystery.meta.initialCountdownSeconds,
+    discoveredClues: [],
+    unlockedSites: ['search.net', 'news.net', 'forum.net', 'mail.net', 'maps.net', 'drive.net'],
+    mailLoggedIn: false,
+    mapNodeUnlocked: false,
+    driveUnlocked: false,
+    openedFiles: [],
+    hypothesisSubmitted: null,
+    isVictory: false,
+    lastUpdated: new Date().toISOString()
+  };
+  res.json({
+    success: true,
+    message: `Mystery regenerated at ${currentMystery.difficulty.label} difficulty.`,
+    mystery: currentMystery,
+    state: gameState
+  });
+});
+
+// POST save/sync progress
+app.post('/api/progress', (req, res) => {
+  const incoming = req.body;
+  gameState = {
+    ...gameState,
+    ...incoming,
+    lastUpdated: new Date().toISOString()
+  };
+  res.json({ success: true, state: gameState });
+});
+
+// POST verify dynamic clue
+app.post('/api/verify-clue', (req, res) => {
+  const { type, payload, seed, difficulty } = req.body;
+  const activeMystery = seed ? generateMystery(difficulty || "medium", seed) : currentMystery;
+
+  if (type === 'mail-login') {
+    const { email, password } = payload || {};
+    const validEmail = email?.trim().toLowerCase() === activeMystery.targetEmail.toLowerCase();
+    const validPass = password?.trim().toLowerCase() === activeMystery.targetPassword.toLowerCase();
+
+    if (validEmail && validPass) {
+      gameState.mailLoggedIn = true;
+      activeMystery.webmail.cluesEarnedOnLogin.forEach(clue => {
+        if (!gameState.discoveredClues.find(c => c.id === clue.id)) {
+          gameState.discoveredClues.push(clue);
+        }
+      });
+      return res.json({
+        success: true,
+        message: "Credentials accepted. Access granted to corporate webmail.",
+        clues: activeMystery.webmail.cluesEarnedOnLogin
+      });
+    } else {
+      return res.status(401).json({
+        success: false,
+        message: `Authentication failure. Inspect ${activeMystery.engineer.name}'s archived keynote & forum leak.`
+      });
+    }
+  }
+
+  if (type === 'maps-coords') {
+    const { coords } = payload || {};
+    const cleanInput = coords?.replace(/\s+/g, '').toLowerCase() || '';
+    const targetClean = activeMystery.vault.coords.replace(/\s+/g, '').toLowerCase();
+
+    if (cleanInput.includes(targetClean)) {
+      gameState.mapNodeUnlocked = true;
+      const clue = activeMystery.mapData.clueEarnedOnDiscover;
+      if (!gameState.discoveredClues.find(c => c.id === clue.id)) {
+        gameState.discoveredClues.push(clue);
+      }
+      return res.json({
+        success: true,
+        node: activeMystery.mapData.nodes.find(n => n.id === 'vault-node'),
+        clue: clue,
+        message: `Satellite lock acquired: ${activeMystery.vault.name} telemetry synchronized.`
+      });
+    } else {
+      return res.status(404).json({
+        success: false,
+        message: "No active carrier wave or relay found at these coordinates."
+      });
+    }
+  }
+
+  if (type === 'drive-unlock') {
+    const { passphrase } = payload || {};
+    const cleanPass = passphrase?.trim().toUpperCase();
+
+    if (cleanPass === activeMystery.passphrase) {
+      gameState.driveUnlocked = true;
+      return res.json({
+        success: true,
+        message: "Decryption key accepted. Cold Storage unlocked."
+      });
+    } else {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid decryption passphrase. Reference architect's urgent sent mail."
+      });
+    }
+  }
+
+  if (type === 'submit-hypothesis') {
+    const { hypothesisId } = payload || {};
+    const chosen = activeMystery.hypotheses.find(h => h.id === hypothesisId);
+
+    if (!chosen) {
+      return res.status(400).json({ success: false, message: "Invalid hypothesis selection." });
+    }
+
+    gameState.hypothesisSubmitted = hypothesisId;
+    if (chosen.correct) {
+      gameState.isVictory = true;
+      return res.json({
+        success: true,
+        isVictory: true,
+        feedback: chosen.feedback
+      });
+    } else {
+      return res.json({
+        success: false,
+        isVictory: false,
+        feedback: chosen.feedback
+      });
+    }
+  }
+
+  res.status(400).json({ success: false, message: "Unknown verification type." });
+});
+
+// POST reset state
+app.post('/api/reset', (req, res) => {
+  currentMystery = generateMystery("medium");
+  gameState = {
+    countdownSeconds: currentMystery.meta.initialCountdownSeconds,
+    discoveredClues: [],
+    unlockedSites: ['search.net', 'news.net', 'forum.net', 'mail.net', 'maps.net', 'drive.net'],
+    mailLoggedIn: false,
+    mapNodeUnlocked: false,
+    driveUnlocked: false,
+    openedFiles: [],
+    hypothesisSubmitted: null,
+    isVictory: false,
+    lastUpdated: new Date().toISOString()
+  };
+  res.json({ success: true, state: gameState, message: "System state has been reset with a newly seeded mystery." });
+});
+
+app.listen(PORT, () => {
+  console.log(`[THE LAST INTERNET API] Server running on http://localhost:${PORT}`);
+});
