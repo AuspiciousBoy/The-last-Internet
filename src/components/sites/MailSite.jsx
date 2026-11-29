@@ -3,6 +3,7 @@ import { Mail, Lock, Unlock, Inbox, Send, FileText, AlertTriangle, Key } from 'l
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
 import { isSelectingInside } from '../../utils/selectionGuard';
+import VaultCore3D from '../visuals/VaultCore3D';
 
 export default function MailSite() {
   const { mystery, difficulty, mailLoggedIn, setMailLoggedIn, addClue, discoveredClues, navigateTo, showToast } = useGame();
@@ -10,6 +11,7 @@ export default function MailSite() {
   const [emailInput, setEmailInput] = useState('');
   const [passInput, setPassInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [errorShake, setErrorShake] = useState(0);
   const [activeFolder, setActiveFolder] = useState('sent');
   const [selectedMail, setSelectedMail] = useState(mystery.webmail.folders.sent[0]);
 
@@ -61,6 +63,7 @@ export default function MailSite() {
         return;
       } else {
         sfx.playAccessDenied();
+        setErrorShake(s => s + 1);
         setErrorMsg(data.message || "Invalid credentials.");
       }
     } catch (err) {
@@ -71,6 +74,7 @@ export default function MailSite() {
         showToast(`AUTHENTICATION GRANTED: ${mystery.engineer.name} webmail decrypted.`);
       } else {
         sfx.playAccessDenied();
+        setErrorShake(s => s + 1);
         setErrorMsg("ACCESS DENIED: Username or Password incorrect. Check forum & news archives.");
       }
     }
@@ -84,98 +88,114 @@ export default function MailSite() {
 
   if (!mailLoggedIn) {
     return (
-      <div className="h-full flex items-center justify-center bg-transparent p-6 text-slate-200 font-mono">
-        <div className="max-w-md w-full bg-[#060b16] border-2 border-cyber-cyan/50 p-7 shadow-2xl relative">
-          <div className="h-1 w-full hazard-stripes mb-5" />
-          
-          <div className="text-center mb-6">
-            <div className="w-12 h-12 bg-cyber-cyan/10 border border-cyber-cyan/60 flex items-center justify-center mx-auto mb-3 text-cyber-cyan">
-              <Lock className="w-6 h-6" />
-            </div>
-            <h2 className="text-lg font-bold text-white tracking-widest uppercase">
-              AETHER_WEBMAIL_GATEWAY
-            </h2>
-            <p className="text-xs text-slate-400 mt-1 font-sans">
-              Surviving intranet node. 2FA bypassed under Directive Zero override.
+      <div className="h-full flex items-center justify-center bg-transparent p-4 sm:p-6 text-slate-200 overflow-y-auto">
+        <div className="max-w-3xl w-full bg-[#070e1d]/95 border border-cyan-500/40 rounded-2xl p-6 sm:p-7 shadow-[0_16px_50px_rgba(0,0,0,0.7)] relative grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          {/* Left: Live 3D Cryptographic Lock */}
+          <div className="md:col-span-5 space-y-3">
+            <VaultCore3D
+              mode="mail"
+              unlocked={mailLoggedIn}
+              inputEnergy={emailInput.length + passInput.length}
+              errorShake={errorShake}
+              heightClass="h-56"
+            />
+            <p className="text-[11px] text-center text-slate-400">
+              3D Cipher Tumbler reacts live to authentication keys.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} autoComplete="off" className="space-y-4">
-            <div>
-              <label className="block text-[11px] text-cyber-cyan mb-1">
-                CORPORATE_USER_ADDRESS
-              </label>
-              <input
-                type="text"
-                name="aether_user"
-                autoComplete="off"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="user@aether.net"
-                className="w-full bg-[#03060c] border border-cyber-border focus:border-cyber-cyan px-3.5 py-2.5 text-xs text-white focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] text-cyber-cyan mb-1">
-                ACCESS_CIPHER // PASSWORD
-              </label>
-              <input
-                type="password"
-                name="aether_cipher"
-                autoComplete="new-password"
-                value={passInput}
-                onChange={(e) => setPassInput(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full bg-[#03060c] border border-cyber-border focus:border-cyber-cyan px-3.5 py-2.5 text-xs text-white focus:outline-none"
-              />
-            </div>
-
-            {errorMsg && (
-              <div className="p-3 bg-red-950/70 border border-red-500 text-xs text-red-300 flex items-center space-x-2">
-                <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                <span>{errorMsg}</span>
+          {/* Right: Login Form */}
+          <div className="md:col-span-7">
+            <div className="mb-5">
+              <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyber-cyan text-[11px] font-semibold mb-2">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Aether Intranet Gateway</span>
               </div>
-            )}
+              <h2 className="text-xl font-bold text-white">
+                Decrypt Engineer Webmail
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                Surviving intranet node. 2FA bypassed under Directive Zero override.
+              </p>
+            </div>
 
-            <button
-              type="submit"
-              className="w-full bg-cyber-cyan hover:bg-cyan-400 text-black font-bold py-2.5 text-xs transition tracking-widest flex items-center justify-center space-x-2"
-            >
-              <Unlock className="w-4 h-4" />
-              <span>AUTHENTICATE_SESSION</span>
-            </button>
-          </form>
+            <form onSubmit={handleLogin} autoComplete="off" className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-cyan-300 mb-1">
+                  Corporate Email Address
+                </label>
+                <input
+                  type="text"
+                  name="aether_user"
+                  autoComplete="off"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="user@aether.net"
+                  className="w-full bg-[#040812] border border-slate-700/80 focus:border-cyber-cyan rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none font-mono"
+                />
+              </div>
 
-          <div className="mt-5 pt-4 border-t border-cyber-border text-center space-y-2">
-            <p className="text-[11px] text-slate-400 font-sans">
-              Hint: Find the email address on{' '}
+              <div>
+                <label className="block text-xs font-medium text-cyan-300 mb-1">
+                  Access Password
+                </label>
+                <input
+                  type="password"
+                  name="aether_cipher"
+                  autoComplete="new-password"
+                  value={passInput}
+                  onChange={(e) => setPassInput(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full bg-[#040812] border border-slate-700/80 focus:border-cyber-cyan rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none font-mono"
+                />
+              </div>
+
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/50 text-xs text-red-300 flex items-center space-x-2">
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               <button
-                type="button"
-                onClick={() => navigateTo('https://forum.net/thread/404')}
-                className="text-cyber-cyan hover:underline font-mono"
+                type="submit"
+                className="w-full bg-cyber-cyan hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center space-x-2 shadow-[0_0_20px_rgba(6,182,212,0.25)]"
               >
-                forum.net
-              </button>{' '}
-              &amp; password mnemonic in{' '}
-              <button
-                type="button"
-                onClick={() => navigateTo('https://news.net/interview')}
-                className="text-cyber-cyan hover:underline font-mono"
-              >
-                news.net
-              </button>{' '}
-              archives.
-            </p>
-            {difficulty.allowQuickFill && (
-              <button
-                type="button"
-                onClick={handleQuickFillCredentials}
-                className="text-[10px] text-cyan-400 hover:text-cyan-300 underline tracking-wide"
-              >
-                [AUTO-FILL: {mystery.targetEmail}]
+                <Unlock className="w-4 h-4" />
+                <span>Authenticate Session</span>
               </button>
-            )}
+            </form>
+
+            <div className="mt-4 pt-3.5 border-t border-slate-800 text-center space-y-2">
+              <p className="text-[11px] text-slate-400">
+                Hint: Find the email address on{' '}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('https://forum.net/thread/404')}
+                  className="text-cyber-cyan hover:underline font-mono"
+                >
+                  forum.net
+                </button>{' '}
+                &amp; password mnemonic in{' '}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('https://news.net/interview')}
+                  className="text-cyber-cyan hover:underline font-mono"
+                >
+                  news.net
+                </button>{' '}
+                archives.
+              </p>
+              {difficulty.allowQuickFill && (
+                <button
+                  type="button"
+                  onClick={handleQuickFillCredentials}
+                  className="text-[11px] text-cyan-400 hover:text-cyan-300 underline font-mono"
+                >
+                  [Auto-Fill: {mystery.targetEmail}]
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { HardDrive, Lock, Unlock, FileText, AlertTriangle, Key, Award, ShieldAle
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
 import { isSelectingInside } from '../../utils/selectionGuard';
+import VaultCore3D from '../visuals/VaultCore3D';
 
 function normalizePassphrase(raw) {
   if (!raw) return '';
@@ -16,9 +17,10 @@ function normalizePassphrase(raw) {
 }
 
 export default function DriveSite() {
-  const { mystery, difficulty, driveUnlocked, setDriveUnlocked, discoveredClues, setIsVictoryModalOpen, setIsCaseSolved, navigateTo, showToast } = useGame();
+  const { mystery, difficulty, driveUnlocked, setDriveUnlocked, discoveredClues, setIsVictoryModalOpen, isCaseSolved, setIsCaseSolved, navigateTo, showToast } = useGame();
   const [passphraseInput, setPassphraseInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [errorShake, setErrorShake] = useState(0);
   const [selectedFile, setSelectedFile] = useState(mystery.driveData.files[0]);
   const [selectedHypothesis, setSelectedHypothesis] = useState(null);
   const [hypothesisResult, setHypothesisResult] = useState(null);
@@ -62,6 +64,7 @@ export default function DriveSite() {
         return;
       } else {
         sfx.playAccessDenied();
+        setErrorShake(s => s + 1);
         setErrorMsg(data.message || "Invalid passphrase.");
       }
     } catch (err) {
@@ -71,6 +74,7 @@ export default function DriveSite() {
         showToast("VAULT DECRYPTED: Cold Storage archive unlocked.");
       } else {
         sfx.playAccessDenied();
+        setErrorShake(s => s + 1);
         setErrorMsg("ACCESS FORBIDDEN: Passphrase incorrect. Reference architect's urgent sent mail.");
       }
     }
@@ -104,6 +108,7 @@ export default function DriveSite() {
         setIsVictoryModalOpen(true);
       } else {
         sfx.playAccessDenied();
+        setErrorShake(s => s + 1);
       }
     } catch (err) {
       const match = mystery.hypotheses.find(h => h.id === selectedHypothesis);
@@ -117,113 +122,143 @@ export default function DriveSite() {
         setIsVictoryModalOpen(true);
       } else {
         sfx.playAccessDenied();
+        setErrorShake(s => s + 1);
       }
     }
   };
 
   if (!driveUnlocked) {
     return (
-      <div className="h-full flex items-center justify-center bg-transparent p-6 text-slate-200 font-mono">
-        <div className="max-w-md w-full bg-[#060b16] border-2 border-red-500/60 p-7 shadow-2xl relative">
-          <div className="h-1 w-full hazard-stripes mb-5" />
-          
-          <div className="text-center mb-6">
-            <div className="w-12 h-12 bg-red-950/60 border border-red-500/60 flex items-center justify-center mx-auto mb-3 text-red-400">
-              <Lock className="w-6 h-6" />
-            </div>
-            <h2 className="text-lg font-bold text-white tracking-widest uppercase">
-              COLD_STORAGE_DRIVE
-            </h2>
-            <p className="text-xs text-slate-400 mt-1 font-sans">
-              Encrypted quarantine vault. Master AES-4096 Passphrase required.
+      <div className="h-full flex items-center justify-center bg-transparent p-4 sm:p-6 text-slate-200 overflow-y-auto">
+        <div className="max-w-3xl w-full bg-[#070e1d]/95 border border-amber-500/40 rounded-2xl p-6 sm:p-7 shadow-[0_16px_50px_rgba(0,0,0,0.7)] relative grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          {/* Left: Live 3D Tesseract Vault Lock */}
+          <div className="md:col-span-5 space-y-3">
+            <VaultCore3D
+              mode="vault"
+              unlocked={driveUnlocked}
+              inputEnergy={passphraseInput.length}
+              errorShake={errorShake}
+              solved={isCaseSolved}
+              heightClass="h-56"
+            />
+            <p className="text-[11px] text-center text-slate-400">
+              3D Cold Vault Tesseract responds live to passphrase entry.
             </p>
           </div>
 
-          <form onSubmit={handleUnlockDrive} className="space-y-4">
-            <div>
-              <label className="block text-[11px] text-cyber-cyan mb-1">
-                ENTER_MASTER_PASSPHRASE
-              </label>
-              <input
-                type="text"
-                value={passphraseInput}
-                onChange={(e) => setPassphraseInput(e.target.value)}
-                placeholder="e.g. OMEGA-****"
-                className="w-full bg-[#03060c] border border-cyber-border focus:border-cyber-cyan px-3.5 py-2.5 text-xs text-white focus:outline-none uppercase tracking-wider"
-              />
+          {/* Right: Vault Unlock Form */}
+          <div className="md:col-span-7">
+            <div className="mb-5">
+              <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-semibold mb-2">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Cold Storage Vault</span>
+              </div>
+              <h2 className="text-xl font-bold text-white">
+                Decrypt Quarantine Archive
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                Encrypted quarantine vault. Master AES-4096 Passphrase required.
+              </p>
             </div>
 
-            {errorMsg && (
-              <div className="p-3 bg-red-950/70 border border-red-500 text-xs text-red-300 flex items-center space-x-2">
-                <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                <span>{errorMsg}</span>
+            <form onSubmit={handleUnlockDrive} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-cyan-300 mb-1">
+                  Master Passphrase
+                </label>
+                <input
+                  type="text"
+                  value={passphraseInput}
+                  onChange={(e) => setPassphraseInput(e.target.value)}
+                  placeholder="e.g. OMEGA-****"
+                  className="w-full bg-[#040812] border border-slate-700/80 focus:border-cyber-cyan rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none uppercase tracking-wider font-mono"
+                />
               </div>
-            )}
 
-            <button
-              type="submit"
-              className="w-full bg-cyber-cyan hover:bg-cyan-400 text-black font-bold py-2.5 text-xs transition tracking-widest flex items-center justify-center space-x-2"
-            >
-              <Unlock className="w-4 h-4" />
-              <span>DECRYPT_COLD_VAULT</span>
-            </button>
-          </form>
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/50 text-xs text-red-300 flex items-center space-x-2">
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
 
-          {difficulty.allowQuickFill || discoveredPassClue ? (
-            <div className="mt-5 pt-4 border-t border-cyber-border text-center">
-              <p className="text-[11px] text-slate-400 mb-2 font-sans">
-                Hint: Discovered in sent dispatch on{' '}
+              <button
+                type="submit"
+                className="w-full bg-cyber-cyan hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center space-x-2 shadow-[0_0_20px_rgba(6,182,212,0.25)]"
+              >
+                <Unlock className="w-4 h-4" />
+                <span>Decrypt Cold Vault</span>
+              </button>
+            </form>
+
+            {difficulty.allowQuickFill || discoveredPassClue ? (
+              <div className="mt-4 pt-3.5 border-t border-slate-800 text-center">
+                <p className="text-[11px] text-slate-400 mb-2">
+                  Hint: Discovered in sent dispatch on{' '}
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('https://mail.net')}
+                    className="text-cyber-cyan hover:underline font-mono"
+                  >
+                    mail.net
+                  </button>
+                </p>
+                <button
+                  type="button"
+                  onClick={handleQuickFillPassphrase}
+                  className="text-[11px] text-cyan-400 hover:text-cyan-300 underline font-mono"
+                >
+                  {discoveredPassClue && !difficulty.allowQuickFill
+                    ? `[Fill Discovered Passphrase: ${mystery.passphrase}]`
+                    : `[Auto-Fill: ${mystery.passphrase}]`}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 pt-3.5 border-t border-slate-800 text-center text-[11px] text-amber-400/90">
+                {difficulty.id.toUpperCase()} Mode: Find the passphrase in{' '}
                 <button
                   type="button"
                   onClick={() => navigateTo('https://mail.net')}
                   className="text-cyber-cyan hover:underline font-mono"
                 >
                   mail.net
-                </button>
-              </p>
-              <button
-                type="button"
-                onClick={handleQuickFillPassphrase}
-                className="text-[10px] text-cyan-400 hover:text-cyan-300 underline tracking-wide"
-              >
-                {discoveredPassClue && !difficulty.allowQuickFill
-                  ? `[FILL DISCOVERED PASSPHRASE: ${mystery.passphrase}]`
-                  : `[AUTO-FILL: ${mystery.passphrase}]`}
-              </button>
-            </div>
-          ) : (
-            <div className="mt-5 pt-4 border-t border-cyber-border text-center text-[10px] text-amber-400/90">
-              {difficulty.id.toUpperCase()} MODE: Find the passphrase in{' '}
-              <button
-                type="button"
-                onClick={() => navigateTo('https://mail.net')}
-                className="text-cyber-cyan hover:underline font-mono"
-              >
-                mail.net
-              </button>{' '}
-              sent dispatch.
-            </div>
-          )}
+                </button>{' '}
+                sent dispatch.
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden font-mono">
+    <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden">
       {/* Sidebar */}
-      <div className="w-full md:w-80 border-r border-cyber-border bg-[#040812]/90 flex flex-col shrink-0">
-        <div className="p-3.5 border-b border-cyber-border flex items-center justify-between">
+      <div className="w-full md:w-80 border-b md:border-b-0 md:border-r border-slate-800 bg-[#060b16]/95 flex flex-col shrink-0">
+        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <HardDrive className="w-4 h-4 text-cyber-cyan" />
-            <span className="font-bold text-white text-xs">DRIVE<span className="text-cyber-cyan">.NET</span></span>
+            <span className="font-bold text-white text-sm">DRIVE<span className="text-cyber-cyan">.NET</span></span>
           </div>
-          <span className="px-2 py-0.5 text-[9px] bg-emerald-950 border border-emerald-500/50 text-emerald-400">
-            UNLOCKED
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+            Unlocked
           </span>
         </div>
 
-        <div className="p-3 text-[11px] text-slate-400 border-b border-cyber-border/50">
+        {/* Live 3D Decrypted Vault Core Widget */}
+        <div className="p-3 border-b border-slate-800/80">
+          <VaultCore3D
+            mode="vault"
+            unlocked={true}
+            inputEnergy={0}
+            errorShake={errorShake}
+            solved={isCaseSolved}
+            heightClass="h-36"
+          />
+        </div>
+
+        <div className="px-3.5 py-2 text-[11px] font-mono text-slate-400 border-b border-slate-800/70">
           MOUNT: <span className="text-cyber-cyan font-bold">/quarantine/archive</span>
         </div>
 

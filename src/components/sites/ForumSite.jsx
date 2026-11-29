@@ -26,28 +26,28 @@ export default function ForumSite() {
   };
 
   return (
-    <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden font-mono">
+    <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden">
       {/* Left board channel list */}
-      <div className="w-full md:w-72 border-r border-cyber-border bg-[#040812]/90 flex flex-col shrink-0">
-        <div className="p-3.5 border-b border-cyber-border flex items-center justify-between">
+      <div className="w-full md:w-72 border-b md:border-b-0 md:border-r border-slate-800 bg-[#060b16]/90 flex flex-col shrink-0">
+        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <MessageSquare className="w-4 h-4 text-cyber-cyan" />
-            <span className="font-bold text-white text-xs">
+            <span className="font-bold text-white text-sm">
               FORUM<span className="text-cyber-cyan">.NET</span>
             </span>
           </div>
-          <span className="text-[10px] text-emerald-400 bg-emerald-950/80 border border-emerald-500/50 px-2 py-0.5 flex items-center">
-            <span className="w-1.5 h-1.5 bg-emerald-400 mr-1 animate-pulse" />
-            1_USER
+          <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 rounded-full px-2.5 py-0.5 flex items-center">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse" />
+            1 Online
           </span>
         </div>
 
-        <div className="p-3 border-b border-cyber-border/40 text-[10px] text-slate-400 flex items-center justify-between">
-          <span>THREADS ({mystery.forumThreads.length})</span>
-          <span className="text-red-400">P2P_MESH</span>
+        <div className="px-4 py-2.5 border-b border-slate-800/70 text-[11px] text-slate-400 flex items-center justify-between">
+          <span>Threads ({mystery.forumThreads.length})</span>
+          <span className="text-amber-400 font-mono text-[10px]">P2P Mesh</span>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {mystery.forumThreads.map(t => {
             const isSel = t.id === activeThreadId;
             return (
@@ -57,17 +57,17 @@ export default function ForumSite() {
                   if (isSelectingInside(e.currentTarget)) return;
                   handleSelectThread(t);
                 }}
-                className={`p-3 border cursor-pointer transition ${
+                className={`p-3.5 rounded-xl border cursor-pointer transition ${
                   isSel
-                    ? 'bg-[#0c1830] border-cyber-cyan'
-                    : 'bg-[#060b16] border-cyber-border/70 hover:border-slate-500'
+                    ? 'bg-[#0e1b33] border-cyber-cyan/70 shadow-[0_0_15px_rgba(6,182,212,0.1)]'
+                    : 'bg-[#0a1222]/80 border-slate-800 hover:border-slate-600'
                 }`}
               >
-                <div className="flex items-center justify-between text-[10px] text-cyber-cyan mb-1">
-                  <span>#{t.id} // {t.category}</span>
-                  <span className="text-slate-500">{t.posts.length}</span>
+                <div className="flex items-center justify-between text-[11px] text-cyber-cyan mb-1">
+                  <span className="font-semibold">#{t.id} • {t.category}</span>
+                  <span className="text-slate-500">{t.posts.length} posts</span>
                 </div>
-                <h4 className="text-xs font-semibold text-white leading-snug line-clamp-2 font-sans">
+                <h4 className="text-xs font-semibold text-white leading-snug line-clamp-2">
                   {t.title}
                 </h4>
               </div>
@@ -79,17 +79,17 @@ export default function ForumSite() {
       {/* Main Forum Post View */}
       <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center">
         <div className="max-w-3xl w-full">
-          <div className="bg-[#081020] border border-cyber-border p-4 md:p-6 mb-5">
+          <div className="bg-[#0a1222]/90 border border-slate-800 rounded-xl p-5 mb-5">
             <div className="flex items-center justify-between text-xs mb-2">
-              <span className="text-cyber-cyan font-bold">THREAD #{activeThread.id} // {activeThread.category}</span>
-              <span className="text-amber-400 text-[11px] flex items-center">
-                <AlertCircle className="w-3.5 h-3.5 mr-1" /> EPHEMERAL_STREAM
+              <span className="text-cyber-cyan font-semibold">Thread #{activeThread.id} • {activeThread.category}</span>
+              <span className="text-amber-300 text-[11px] flex items-center">
+                <AlertCircle className="w-3.5 h-3.5 mr-1" /> Ephemeral Stream
               </span>
             </div>
-            <h1 className="text-lg md:text-xl font-bold font-sans text-white mb-2">
+            <h1 className="text-lg md:text-xl font-bold text-white mb-1.5">
               {activeThread.title}
             </h1>
-            <p className="text-xs text-slate-400 font-sans">
+            <p className="text-xs text-slate-400">
               Host node responding from localized sub-mesh. External routing tables blackholed.
             </p>
           </div>
@@ -98,16 +98,16 @@ export default function ForumSite() {
             {activeThread.posts.map((post) => (
               <div
                 key={post.id}
-                className="bg-[#070e1d]/90 border border-cyber-border/80 hover:border-cyber-cyan/50 p-4 transition"
+                className="bg-[#0a1222]/85 border border-slate-800 hover:border-cyber-cyan/40 rounded-xl p-4 transition"
               >
-                <div className="flex items-center justify-between pb-2.5 border-b border-cyber-border/50 mb-3 text-xs">
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-800/80 mb-3 text-xs">
                   <div className="flex items-center space-x-2.5">
-                    <div className="w-7 h-7 bg-[#0c1830] border border-cyber-cyan/50 flex items-center justify-center font-bold text-xs text-cyber-cyan">
+                    <div className="w-8 h-8 rounded-lg bg-[#0e1b33] border border-cyan-500/40 flex items-center justify-center font-bold text-xs text-cyber-cyan">
                       {post.avatar}
                     </div>
                     <div>
                       <span className="font-bold text-white mr-2">{post.author}</span>
-                      <span className="px-1.5 py-0.5 text-[9px] bg-cyber-cyan/10 text-cyan-300 border border-cyber-cyan/30">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
                         {post.badge}
                       </span>
                     </div>
@@ -115,7 +115,7 @@ export default function ForumSite() {
                   <span className="text-slate-500 text-[11px]">{post.timestamp}</span>
                 </div>
 
-                <div className="text-xs md:text-sm text-slate-300 leading-relaxed font-mono">
+                <div className="text-xs md:text-sm text-slate-300 leading-relaxed">
                   {post.body}
                 </div>
               </div>
@@ -123,32 +123,32 @@ export default function ForumSite() {
           </div>
 
           {activeThread.cluesEarned && activeThread.cluesEarned.length > 0 && (
-            <div className="mt-6 p-4 bg-[#081428] border border-cyber-cyan/60">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs text-cyber-cyan font-bold tracking-wider flex items-center">
+            <div className="mt-6 p-4 rounded-xl bg-[#091426] border border-cyan-500/40">
+              <div className="flex items-center justify-between mb-2.5">
+                <h4 className="text-xs text-cyber-cyan font-bold tracking-wider flex items-center uppercase">
                   <Terminal className="w-4 h-4 mr-1.5 text-cyber-cyan" />
-                  WHISTLEBLOWER_TELEMETRY
+                  Whistleblower Telemetry
                 </h4>
               </div>
               {activeThread.cluesEarned.map(clue => {
                 const isLogged = discoveredClues.some(d => d.id === clue.id);
                 return (
-                  <div key={clue.id} className="flex items-center justify-between bg-[#040812] p-3 border border-cyber-border text-xs gap-3">
+                  <div key={clue.id} className="flex items-center justify-between bg-[#060b16] p-3 rounded-xl border border-slate-800 text-xs gap-3">
                     <div>
-                      <span className="text-emerald-400 font-bold mr-2">[{clue.category}]</span>
-                      <span className="text-white">{clue.label}</span>
-                      <p className="text-slate-400 text-[11px] mt-0.5 font-sans">{clue.description}</p>
+                      <span className="text-emerald-400 font-semibold mr-2">[{clue.category}]</span>
+                      <span className="text-white font-mono">{clue.label}</span>
+                      <p className="text-slate-400 text-xs mt-0.5">{clue.description}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => addClue(clue, { notifyDuplicate: true })}
-                      className={`px-3 py-1 font-bold text-[11px] transition shrink-0 ${
+                      className={`px-3 py-1.5 rounded-lg font-semibold text-[11px] transition shrink-0 ${
                         isLogged
-                          ? 'bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/70'
-                          : 'bg-cyber-cyan text-black hover:bg-cyan-300'
+                          ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300'
+                          : 'bg-cyber-cyan text-slate-950 hover:bg-cyan-300'
                       }`}
                     >
-                      {isLogged ? '✓ LOGGED' : 'LOG CLUE'}
+                      {isLogged ? '✓ Logged' : 'Log Clue'}
                     </button>
                   </div>
                 );

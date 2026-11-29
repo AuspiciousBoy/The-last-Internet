@@ -11,6 +11,7 @@ import EvidenceDrawer from './hud/EvidenceDrawer';
 import HintModal from './hud/HintModal';
 import VictoryModal from './hud/VictoryModal';
 import SettingsModal from './hud/SettingsModal';
+import GameIntroModal from './hud/GameIntroModal';
 import CyberBackground3D from './visuals/CyberBackground3D';
 
 export default function BrowserShell() {
@@ -18,12 +19,16 @@ export default function BrowserShell() {
     activeTab, 
     toastMessage,
     is3DMode,
+    isCrtEnabled,
     isSettingsModalOpen,
     setIsSettingsModalOpen,
+    isIntroModalOpen,
+    setIsIntroModalOpen,
     setIsEvidenceDrawerOpen,
     mystery,
     currentStep,
-    discoveredClues
+    discoveredClues,
+    isCaseSolved
   } = useGame();
 
   const renderActiveSite = () => {
@@ -48,57 +53,69 @@ export default function BrowserShell() {
   return (
     <div className="w-screen h-screen flex flex-col bg-[#03060c] text-[#E2E8F0] overflow-hidden relative select-text">
       {/* 3D WebGL Three.js Cyber Background */}
-      {is3DMode && <CyberBackground3D />}
+      {is3DMode && <CyberBackground3D currentStep={currentStep} isCaseSolved={isCaseSolved} />}
 
-      {/* CRT Scanline & Vignette Overlays */}
-      <div className="crt-overlay absolute inset-0 z-40 pointer-events-none" />
-      <div className="crt-vignette absolute inset-0 z-40 pointer-events-none" />
+      {/* CRT Scanline & Vignette Overlays (Optional in Settings) */}
+      {isCrtEnabled && (
+        <>
+          <div className="crt-overlay absolute inset-0 z-40 pointer-events-none" />
+          <div className="crt-vignette absolute inset-0 z-40 pointer-events-none" />
+        </>
+      )}
 
-      {/* Full-Bleed Edge-to-Edge Tactical Cyber-Deck Frame */}
-      <div className="flex-1 flex flex-col overflow-hidden relative z-10 border-2 border-cyan-500/25 m-0 sm:m-1.5 bg-[#040811]/85 shadow-[inset_0_0_40px_rgba(6,182,212,0.06)]">
-        {/* Corner Reticle Accents */}
-        <div className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-cyber-cyan z-30" />
-        <div className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-cyber-cyan z-30" />
-        <div className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-cyber-cyan z-30" />
-        <div className="pointer-events-none absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-cyber-cyan z-30" />
-
+      {/* Full-Bleed Modern Gaming OS Frame */}
+      <div className="flex-1 flex flex-col overflow-hidden relative z-10 border border-cyan-500/20 m-0 sm:m-2 sm:rounded-xl bg-[#060b16]/85 backdrop-blur-md shadow-[0_8px_40px_rgba(0,0,0,0.65)]">
         {/* Top Tactical Command Chrome */}
         <BrowserChrome />
 
         {/* Active Webpage Viewport */}
-        <main className="flex-1 overflow-hidden relative bg-[#050914]/80 tactical-grid">
+        <main className="flex-1 overflow-hidden relative bg-[#070d1a]/75">
           {renderActiveSite()}
         </main>
 
-        {/* Bottom Tactical Telemetry Status Bar */}
-        <footer className="h-7 bg-[#03060c] border-t border-cyan-500/25 px-3 flex items-center justify-between text-[10px] font-mono text-slate-400 shrink-0 z-20">
+        {/* Bottom Status Bar */}
+        <footer className="h-8 bg-[#050914]/95 border-t border-slate-800/80 px-4 flex items-center justify-between text-xs text-slate-400 shrink-0 z-20">
           <div className="flex items-center space-x-3">
-            <span className="flex items-center text-cyber-cyan font-bold">
-              <span className="w-1.5 h-1.5 bg-cyber-cyan mr-1.5 animate-pulse" />
-              CYBER-DECK://ACTIVE
+            <span className="flex items-center font-medium text-slate-200">
+              <span className={`w-2 h-2 rounded-full mr-2 ${isCaseSolved ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]' : 'bg-cyber-cyan animate-pulse shadow-[0_0_8px_#06b6d4]'}`} />
+              {isCaseSolved ? 'Mesh Network Restored' : 'Emergency Relay Active'}
             </span>
-            <span className="hidden sm:inline text-slate-600">|</span>
-            <span className="hidden sm:inline">SEED: <span className="text-slate-300">{mystery.seed.toUpperCase()}</span></span>
-            <span className="hidden md:inline text-slate-600">|</span>
-            <span className="hidden md:inline">PACKETS: <span className="text-amber-400">6% SURVIVING</span></span>
+            <span className="hidden sm:inline text-slate-700">•</span>
+            <span className="hidden sm:inline font-mono text-[11px] text-slate-400">
+              Seed: <span className="text-slate-200">{mystery.seed.toUpperCase()}</span>
+            </span>
+            <span className="hidden md:inline text-slate-700">•</span>
+            <span className="hidden md:inline text-[11px]">
+              Network Integrity: <span className={isCaseSolved ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>{isCaseSolved ? '100%' : '6%'}</span>
+            </span>
           </div>
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-4 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setIsIntroModalOpen(true)}
+              className="text-slate-400 hover:text-cyan-300 transition font-medium"
+            >
+              Mission Briefing
+            </button>
+            <span className="text-slate-700">•</span>
             <button
               type="button"
               onClick={() => setIsEvidenceDrawerOpen(true)}
-              className="hover:text-white transition"
+              className="hover:text-white transition flex items-center space-x-1"
               title="Open Mission Objectives"
             >
-              PHASE: <span className="text-cyber-cyan font-bold">0{currentStep}/05</span>
+              <span>Phase</span>
+              <span className="text-cyber-cyan font-mono font-bold">{currentStep}/5</span>
             </button>
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-700">•</span>
             <button
               type="button"
               onClick={() => setIsEvidenceDrawerOpen(true)}
-              className="hover:text-white transition"
+              className="hover:text-white transition flex items-center space-x-1"
               title="Open Evidence Locker"
             >
-              CLUES: <span className="text-emerald-400 font-bold">{discoveredClues.length}</span>
+              <span>Clues</span>
+              <span className="text-emerald-400 font-mono font-bold">{discoveredClues.length}</span>
             </button>
           </div>
         </footer>
@@ -114,12 +131,17 @@ export default function BrowserShell() {
         isOpen={isSettingsModalOpen} 
         onClose={() => setIsSettingsModalOpen(false)} 
       />
+      <GameIntroModal
+        isOpen={isIntroModalOpen}
+        onClose={() => setIsIntroModalOpen(false)}
+        onStartInvestigation={() => setIsIntroModalOpen(false)}
+      />
 
-      {/* Tactical Toast Alert Banner */}
+      {/* Toast Alert Banner */}
       {toastMessage && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 bg-[#071120] border-2 border-cyber-cyan text-cyan-200 px-5 py-2 text-xs font-mono shadow-[0_0_25px_rgba(6,182,212,0.35)] flex items-center space-x-2.5 animate-pulse">
-          <span className="w-2 h-2 bg-cyber-cyan" />
-          <span className="font-bold tracking-wider uppercase">{toastMessage}</span>
+        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 bg-[#0b1528]/95 backdrop-blur-md border border-cyber-cyan/60 text-cyan-100 px-5 py-2.5 rounded-xl text-xs shadow-[0_8px_30px_rgba(6,182,212,0.3)] flex items-center space-x-2.5">
+          <span className="w-2 h-2 rounded-full bg-cyber-cyan animate-ping" />
+          <span className="font-medium tracking-wide">{toastMessage}</span>
         </div>
       )}
     </div>

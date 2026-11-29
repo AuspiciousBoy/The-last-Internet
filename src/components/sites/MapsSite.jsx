@@ -12,11 +12,14 @@ import {
   HelpCircle,
   ArrowRight,
   Compass,
-  Eye
+  Eye,
+  Globe,
+  Layers
 } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
 import { isSelectingInside } from '../../utils/selectionGuard';
+import RelayGlobe3D from '../visuals/RelayGlobe3D';
 
 // Convert "lat, lon" string to Equirectangular SVG coordinates in a 1000x500 viewBox
 function coordsToSvg(coordsStr) {
@@ -109,8 +112,10 @@ export default function MapsSite() {
   const [selectedNode, setSelectedNode] = useState(mystery.mapData.nodes[0]);
   const [hoveredNodeId, setHoveredNodeId] = useState(null);
   const [searchFeedback, setSearchFeedback] = useState(null);
-  const [showGuide, setShowGuide] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
+  const [viewMode, setViewMode] = useState('3d');
+  const [focusTrigger, setFocusTrigger] = useState(0);
 
   // Zoom & Pan state
   const [zoom, setZoom] = useState(1);
@@ -245,6 +250,7 @@ export default function MapsSite() {
     if (!node) return;
     sfx.playClick();
     setSelectedNode(node);
+    setFocusTrigger((f) => f + 1);
     const pos = nodePositions[node.id] || { x: 500, y: 250 };
     const targetZoom = 1.8;
     setZoom(targetZoom);
@@ -435,88 +441,128 @@ export default function MapsSite() {
       </div>
 
       {/* Main Map Visualizer */}
-      <div className="flex-1 flex flex-col p-3 sm:p-4 bg-[#030711]/95 relative overflow-y-auto">
-        {/* Top Telemetry & Beginner Help Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 z-10 mb-2.5 bg-[#071022] px-3 py-2 border border-cyan-500/30">
+      <div className="flex-1 flex flex-col p-3 sm:p-4 bg-[#050a14]/95 relative overflow-y-auto">
+        {/* Top Telemetry & View Switcher Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 z-10 mb-2.5 bg-[#0a1324] px-3.5 py-2 rounded-xl border border-cyan-500/30">
           <div className="flex items-center space-x-3 text-xs">
-            <span className="text-slate-400">TOPOLOGY:</span>
             <span className="text-emerald-400 font-bold flex items-center">
-              <Zap className="w-3.5 h-3.5 mr-1" /> ORBITAL_MESH_ACTIVE
+              <Zap className="w-3.5 h-3.5 mr-1.5" /> Orbital Mesh Active
             </span>
-            <span className="hidden sm:inline text-slate-600">|</span>
+            <span className="hidden sm:inline text-slate-600">•</span>
             <span className="hidden sm:inline text-[11px] text-cyan-300">
-              {mapNodeUnlocked ? 'VAULT BEACON LOCKED' : `${visibleNodes.length} SEVERED HUBS VISIBLE`}
+              {mapNodeUnlocked ? 'Vault Beacon Locked' : `${visibleNodes.length} Hubs Tracked`}
             </span>
           </div>
 
-          <div className="flex items-center space-x-1.5">
+          <div className="flex items-center space-x-2">
+            {/* 3D Globe / 2D Map Segmented Toggle */}
+            <div className="flex items-center p-0.5 rounded-lg bg-[#040812] border border-slate-700/80">
+              <button
+                type="button"
+                onClick={() => { sfx.playClick(); setViewMode('3d'); }}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center space-x-1 transition ${
+                  viewMode === '3d'
+                    ? 'bg-cyber-cyan text-slate-950'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Globe className="w-3 h-3" />
+                <span>3D Globe</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { sfx.playClick(); setViewMode('2d'); }}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center space-x-1 transition ${
+                  viewMode === '2d'
+                    ? 'bg-cyber-cyan text-slate-950'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Layers className="w-3 h-3" />
+                <span>2D Map</span>
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => { sfx.playClick(); setShowGuide((g) => !g); }}
-              className={`px-2 py-1 border text-[10px] font-bold flex items-center space-x-1 transition ${
+              className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium flex items-center space-x-1 transition ${
                 showGuide
-                  ? 'bg-cyan-950/80 border-cyber-cyan text-cyan-200'
-                  : 'bg-[#040812] border-cyber-border text-slate-300 hover:border-cyber-cyan'
+                  ? 'bg-cyan-500/15 border-cyber-cyan text-cyan-200'
+                  : 'bg-[#040812] border-slate-700 text-slate-300 hover:border-cyber-cyan'
               }`}
             >
               <HelpCircle className="w-3 h-3" />
-              <span>{showGuide ? 'HIDE GUIDE' : 'MAP GUIDE'}</span>
+              <span>{showGuide ? 'Hide Guide' : 'Guide'}</span>
             </button>
 
-            <div className="flex items-center border border-cyber-border bg-[#040812]">
-              <button
-                type="button"
-                onClick={handleZoomOut}
-                className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white transition"
-                title="Zoom Out"
-              >
-                <ZoomOut className="w-3.5 h-3.5" />
-              </button>
-              <span className="px-2 text-[10px] text-cyan-300 font-bold border-x border-cyber-border">
-                {zoom.toFixed(1)}x
-              </span>
-              <button
-                type="button"
-                onClick={handleZoomIn}
-                className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white transition"
-                title="Zoom In"
-              >
-                <ZoomIn className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleResetView}
-                className="p-1.5 border-l border-cyber-border hover:bg-slate-800 text-slate-300 hover:text-white transition"
-                title="Reset Map View"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            {viewMode === '2d' && (
+              <div className="flex items-center rounded-lg border border-slate-700 bg-[#040812]">
+                <button
+                  type="button"
+                  onClick={handleZoomOut}
+                  className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+                <span className="px-2 text-[10px] text-cyan-300 font-bold border-x border-slate-700">
+                  {zoom.toFixed(1)}x
+                </span>
+                <button
+                  type="button"
+                  onClick={handleZoomIn}
+                  className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetView}
+                  className="p-1.5 border-l border-slate-700 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+                  title="Reset Map View"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Beginner Friendly Quick Guide Banner */}
         {showGuide && (
-          <div className="mb-2.5 px-3 py-2 bg-[#081529] border border-cyan-500/40 text-[11px] flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-2.5 px-3.5 py-2 rounded-xl bg-[#081529] border border-cyan-500/40 text-xs flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center space-x-2 text-slate-200 font-sans">
               <Compass className="w-4 h-4 text-cyber-cyan shrink-0" />
               <span>
-                <strong className="text-cyan-300">Quick Guide:</strong> Click any glowing pin on the map to inspect a hub.
+                <strong className="text-cyan-300">Quick Guide:</strong> Click any glowing pin on the 3D globe (or 2D map) to inspect a hub.
                 To reveal the hidden Cold Vault, enter its <code className="text-amber-300">lat, lon</code> coordinates on the left and press <strong className="text-white">LOCK</strong>.
-                Use <strong className="text-white">+/−</strong> or scroll to zoom.
               </span>
             </div>
           </div>
         )}
 
-        {/* Interactive Geographic World Map Container */}
+        {/* Interactive 3D Globe OR 2D Geographic World Map Container */}
+        {viewMode === '3d' ? (
+          <div className="flex-1 min-h-[340px] relative rounded-xl border border-cyan-500/35 bg-radial bg-[#040a16] overflow-hidden flex items-center justify-center shadow-[inset_0_0_60px_rgba(6,182,212,0.1)]">
+            <RelayGlobe3D
+              continentPaths={CONTINENT_PATHS}
+              visibleNodes={visibleNodes}
+              selectedNode={selectedNode}
+              mapNodeUnlocked={mapNodeUnlocked}
+              onSelectNode={(node) => setSelectedNode(node)}
+              focusTrigger={focusTrigger}
+            />
+          </div>
+        ) : (
         <div
           onWheel={handleMapWheel}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
-          className={`flex-1 min-h-[280px] relative border-2 border-cyan-500/35 bg-[#040c1a] overflow-hidden flex items-center justify-center shadow-[inset_0_0_50px_rgba(6,182,212,0.08)] ${
+          className={`flex-1 min-h-[280px] relative rounded-xl border border-cyan-500/35 bg-[#040c1a] overflow-hidden flex items-center justify-center shadow-[inset_0_0_50px_rgba(6,182,212,0.08)] ${
             zoom > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
           }`}
         >
@@ -815,6 +861,7 @@ export default function MapsSite() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Selected Node Details Box */}
         {selectedNode && (

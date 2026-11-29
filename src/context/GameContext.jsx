@@ -32,6 +32,8 @@ export function GameProvider({ children }) {
   const [isVictoryModalOpen, setIsVictoryModalOpen] = useState(false);
   const [isCaseSolved, setIsCaseSolved] = useState(false);
   const [is3DMode, setIs3DMode] = useState(true);
+  const [isCrtEnabled, setIsCrtEnabled] = useState(false);
+  const [isIntroModalOpen, setIsIntroModalOpen] = useState(false);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [userNotes, setUserNotes] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
@@ -324,6 +326,10 @@ export function GameProvider({ children }) {
         setIsCaseSolved,
         is3DMode,
         setIs3DMode,
+        isCrtEnabled,
+        setIsCrtEnabled,
+        isIntroModalOpen,
+        setIsIntroModalOpen,
         isAudioMuted,
         toggleMute,
         userNotes,

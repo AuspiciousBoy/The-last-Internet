@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-export default function CyberBackground3D({ glitchIntensity = 0.1 }) {
+export default function CyberBackground3D({ glitchIntensity = 0.1, currentStep = 1, isCaseSolved = false }) {
   const mountRef = useRef(null);
 
   useEffect(() => {
@@ -20,30 +20,37 @@ export default function CyberBackground3D({ glitchIntensity = 0.1 }) {
     );
     camera.position.set(0, 5, 22);
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+    } catch {
+      return;
+    }
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
     // 1. Moving Cyber Floor Grid
-    const gridHelper = new THREE.GridHelper(120, 60, 0x06b6d4, 0x111c30);
+    const gridColor = isCaseSolved ? 0x10b981 : 0x06b6d4;
+    const gridHelper = new THREE.GridHelper(120, 60, gridColor, 0x111c30);
     gridHelper.position.y = -6;
     scene.add(gridHelper);
 
     // 2. Ceiling Inverted Grid
-    const ceilingGrid = new THREE.GridHelper(120, 60, 0x3b82f6, 0x0c1322);
+    const ceilingGrid = new THREE.GridHelper(120, 60, isCaseSolved ? 0x34d399 : 0x3b82f6, 0x0c1322);
     ceilingGrid.position.y = 16;
     scene.add(ceilingGrid);
 
-    // 3. Floating 3D Network Nodes (Data Nodes & Severed Links like in PDF Page 2)
+    // 3. Floating 3D Network Nodes (Data Nodes & Severed Links)
     const nodeCount = 45;
-    const nodeGeometry = new THREE.SphereGeometry(0.35, 12, 12);
-    const nodeMaterialOnline = new THREE.MeshBasicMaterial({ color: 0x06b6d4, wireframe: true });
+    const nodeGeometry = new THREE.OctahedronGeometry(0.42, 0);
+    const nodeMaterialOnline = new THREE.MeshBasicMaterial({ color: isCaseSolved ? 0x10b981 : 0x06b6d4, wireframe: true });
     const nodeMaterialOffline = new THREE.MeshBasicMaterial({ color: 0xef4444, wireframe: true });
-    
+    const onlineRatio = isCaseSolved ? 1.0 : Math.min(0.85, 0.2 + (currentStep - 1) * 0.15);
+
     const nodes = [];
     for (let i = 0; i < nodeCount; i++) {
-      const isOnline = i % 4 === 0;
+      const isOnline = (i / nodeCount) < onlineRatio;
       const mesh = new THREE.Mesh(nodeGeometry, isOnline ? nodeMaterialOnline : nodeMaterialOffline);
       mesh.position.set(
         (Math.random() - 0.5) * 60,
@@ -130,12 +137,12 @@ export default function CyberBackground3D({ glitchIntensity = 0.1 }) {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('resize', handleResize);
-      if (container && renderer.domElement) {
+      if (container && renderer.domElement && renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
       renderer.dispose();
     };
-  }, []);
+  }, [currentStep, isCaseSolved]);
 
   return (
     <div

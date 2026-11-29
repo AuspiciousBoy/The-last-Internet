@@ -54,22 +54,22 @@ export default function NewsSite() {
   };
 
   return (
-    <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden font-mono">
+    <div className="h-full flex flex-col md:flex-row bg-transparent text-slate-200 overflow-hidden">
       {/* Sidebar */}
-      <div className="w-full md:w-80 border-r border-cyber-border bg-[#040812]/90 flex flex-col shrink-0">
-        <div className="p-3.5 border-b border-cyber-border flex items-center justify-between">
+      <div className="w-full md:w-80 border-b md:border-b-0 md:border-r border-slate-800 bg-[#060b16]/90 flex flex-col shrink-0">
+        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Newspaper className="w-4 h-4 text-cyber-cyan" />
-            <span className="font-bold text-white tracking-wider text-xs">
+            <span className="font-bold text-white tracking-tight text-sm">
               NEWS<span className="text-cyber-cyan">.NET</span>
             </span>
           </div>
-          <span className="px-2 py-0.5 text-[9px] bg-red-950 border border-red-500/60 text-red-400 animate-pulse">
-            WIRE_FEED
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/15 border border-red-500/40 text-red-300">
+            Live Archive
           </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {mystery.newsArticles.map((art) => {
             const isSelected = selectedArticle.id === art.id;
             const hasDiscovered = art.cluesEarned.every(c => discoveredClues.some(d => d.id === c.id));
@@ -80,21 +80,21 @@ export default function NewsSite() {
                   if (isSelectingInside(e.currentTarget)) return;
                   handleSelectArticle(art);
                 }}
-                className={`p-3 border cursor-pointer transition ${
+                className={`p-3.5 rounded-xl border cursor-pointer transition ${
                   isSelected
-                    ? 'bg-[#0c1830] border-cyber-cyan'
-                    : 'bg-[#060b16] border-cyber-border/70 hover:border-slate-500'
+                    ? 'bg-[#0e1b33] border-cyber-cyan/70 shadow-[0_0_15px_rgba(6,182,212,0.1)]'
+                    : 'bg-[#0a1222]/80 border-slate-800 hover:border-slate-600'
                 }`}
               >
-                <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-                  <span className="text-cyber-cyan font-bold">{art.author}</span>
+                <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                  <span className="text-cyber-cyan font-semibold">{art.author}</span>
                   {hasDiscovered && art.cluesEarned.length > 0 && (
-                    <span className="text-emerald-400 flex items-center">
-                      <CheckCircle2 className="w-3 h-3 mr-0.5" /> LOGGED
+                    <span className="text-emerald-400 flex items-center font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Logged
                     </span>
                   )}
                 </div>
-                <h4 className="text-xs font-semibold text-white line-clamp-2 mb-1.5 font-sans">
+                <h4 className="text-xs font-semibold text-white line-clamp-2 mb-1.5 leading-snug">
                   {art.title}
                 </h4>
                 <div className="flex items-center text-[10px] text-slate-500">
@@ -137,29 +137,29 @@ export default function NewsSite() {
             {selectedArticle.content.map((p, idx) => {
               if (p.includes("[DATA CORRUPTED") && selectedArticle.hasCorruptedBlock) {
                 return (
-                  <div key={idx} className="my-4 p-4 bg-[#120d16] border-2 border-red-500/60">
+                  <div key={idx} className="my-4 p-4 rounded-xl bg-red-950/20 border border-red-500/50">
                     <div className="flex items-center space-x-2 text-red-400 font-bold text-xs mb-2">
                       <Cpu className="w-4 h-4 animate-spin" />
-                      <span>CORRUPTED OPTICAL BUFFER ({difficulty.id.toUpperCase()})</span>
+                      <span>Corrupted Optical Buffer ({difficulty.id.toUpperCase()})</span>
                     </div>
 
                     {!bufferDescrambled ? (
                       <div>
-                        <div className="p-3 bg-black/70 border border-red-500/30 text-[11px] font-mono text-red-300/80 mb-3 tracking-widest break-all">
+                        <div className="p-3 rounded-lg bg-black/60 border border-red-500/30 text-xs font-mono text-red-300/90 mb-3 tracking-wider break-all">
                           {selectedArticle.corruptedCipher} ... [CARRIER PARITY ERROR]
                         </div>
                         <button
                           type="button"
                           onClick={handleDescrambleBuffer}
                           disabled={isDescrambling}
-                          className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition flex items-center space-x-2"
+                          className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition flex items-center space-x-2"
                         >
                           <Unlock className="w-3.5 h-3.5" />
-                          <span>{isDescrambling ? "DESCRAMBLING FREQUENCY..." : "ACTIVATE DESCRAMBLER"}</span>
+                          <span>{isDescrambling ? "Descrambling Frequency..." : "Activate Descrambler"}</span>
                         </button>
                       </div>
                     ) : (
-                      <div className="p-3 bg-emerald-950/60 border border-emerald-500 text-emerald-200 text-xs leading-relaxed">
+                      <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-200 text-xs leading-relaxed">
                         {selectedArticle.corruptedDecrypted}
                       </div>
                     )}
@@ -168,7 +168,7 @@ export default function NewsSite() {
               }
 
               return (
-                <p key={idx} className="bg-[#081020]/70 p-3.5 border border-cyber-border/50 font-sans leading-relaxed">
+                <p key={idx} className="bg-[#0a1222]/80 p-4 rounded-xl border border-slate-800/80 leading-relaxed text-sm">
                   {p}
                 </p>
               );
@@ -176,31 +176,31 @@ export default function NewsSite() {
           </div>
 
           {selectedArticle.cluesEarned.length > 0 && (
-            <div className="mt-8 p-4 bg-[#081224] border border-cyber-cyan/50">
-              <h4 className="text-xs text-cyber-cyan font-bold tracking-wider mb-2 flex items-center">
+            <div className="mt-8 p-4 rounded-xl bg-[#091426] border border-cyan-500/40">
+              <h4 className="text-xs text-cyber-cyan font-bold tracking-wider mb-3 flex items-center uppercase">
                 <CheckCircle2 className="w-4 h-4 mr-1.5 text-cyber-cyan" />
-                EXTRACTED_EVIDENCE
+                Extracted Evidence
               </h4>
               <div className="space-y-2">
                 {selectedArticle.cluesEarned.map(clue => {
                   const isLogged = discoveredClues.some(d => d.id === clue.id);
                   return (
-                    <div key={clue.id} className="flex items-start justify-between bg-[#040812] p-2.5 border border-cyber-border text-xs gap-3">
+                    <div key={clue.id} className="flex items-start justify-between bg-[#060b16] p-3 rounded-xl border border-slate-800 text-xs gap-3">
                       <div>
-                        <span className="text-cyan-300 font-bold mr-2">[{clue.category}]</span>
+                        <span className="text-cyan-300 font-semibold mr-2">[{clue.category}]</span>
                         <span className="text-white font-semibold">{clue.label}</span>
-                        <p className="text-slate-400 text-[11px] mt-0.5 font-sans">{clue.description}</p>
+                        <p className="text-slate-400 text-xs mt-0.5">{clue.description}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => addClue(clue, { notifyDuplicate: true })}
-                        className={`px-2.5 py-1 font-bold text-[10px] transition shrink-0 ${
+                        className={`px-3 py-1.5 rounded-lg font-semibold text-[11px] transition shrink-0 ${
                           isLogged
-                            ? 'bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/70'
-                            : 'bg-cyber-cyan text-black hover:bg-cyan-300'
+                            ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300'
+                            : 'bg-cyber-cyan text-slate-950 hover:bg-cyan-300'
                         }`}
                       >
-                        {isLogged ? '✓ LOGGED' : 'LOG CLUE'}
+                        {isLogged ? '✓ Logged' : 'Log Clue'}
                       </button>
                     </div>
                   );

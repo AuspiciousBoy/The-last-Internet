@@ -1,11 +1,25 @@
 import React, { useState } from 'react';
-import { Search, Globe, AlertTriangle, ArrowRight, CornerDownLeft, Sparkles, Compass, X } from 'lucide-react';
+import {
+  Search, Globe, AlertTriangle, ArrowRight, CornerDownLeft,
+  Sparkles, Compass, X, Newspaper, MessageSquare, Mail, Map, HardDrive, CheckCircle2, Lock
+} from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
 import { isSelectingInside } from '../../utils/selectionGuard';
+import NetworkMesh3D from '../visuals/NetworkMesh3D';
 
 export default function SearchSite() {
-  const { mystery, navigateTo, currentStep, difficulty } = useGame();
+  const {
+    mystery,
+    navigateTo,
+    currentStep,
+    difficulty,
+    mailLoggedIn,
+    mapNodeUnlocked,
+    driveUnlocked,
+    isCaseSolved
+  } = useGame();
+
   const [query, setQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
   const [lastExecutedTerm, setLastExecutedTerm] = useState('');
@@ -61,89 +75,117 @@ export default function SearchSite() {
 
   const activeObjective = mystery.storylineSteps[currentStep - 1];
 
-  return (
-    <div className="h-full flex flex-col bg-transparent text-slate-200 overflow-y-auto font-mono">
-      {/* Top Banner */}
-      <div className="border-b border-cyber-border bg-[#04070f]/90 px-5 py-2 flex items-center justify-between text-[11px]">
-        <div className="flex items-center space-x-2 text-cyber-cyan">
-          <Globe className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '8s' }} />
-          <span>CRAWLER_NODE://PARTITION_{mystery.seed.slice(-4).toUpperCase()}</span>
-        </div>
-        <div className="flex items-center space-x-2 text-amber-400">
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>{difficulty.label}</span>
-        </div>
-      </div>
+  const services = [
+    {
+      name: 'News Archive',
+      domain: 'news.net',
+      url: 'https://news.net/blackout-report',
+      desc: 'Read breaking blackout reports and recover optical buffer memos.',
+      icon: Newspaper,
+      status: isCaseSolved ? 'Restored' : 'Archive',
+      accent: 'text-amber-300 border-amber-500/30 bg-amber-500/10',
+      recommended: currentStep === 1
+    },
+    {
+      name: 'Underground Forum',
+      domain: 'forum.net',
+      url: 'https://forum.net/thread/404',
+      desc: 'Inspect whistleblower leaks, theories, and password ciphers.',
+      icon: MessageSquare,
+      status: isCaseSolved ? 'Restored' : '1 Active User',
+      accent: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
+      recommended: currentStep === 2
+    },
+    {
+      name: 'Webmail Portal',
+      domain: 'mail.net',
+      url: 'https://mail.net',
+      desc: 'Decrypt private engineer messages and uncover vault keys.',
+      icon: Mail,
+      status: mailLoggedIn || isCaseSolved ? 'Unlocked' : 'Locked',
+      accent: mailLoggedIn || isCaseSolved ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10' : 'text-cyan-300 border-cyan-500/30 bg-cyan-500/10',
+      locked: !mailLoggedIn && !isCaseSolved,
+      recommended: currentStep === 3
+    },
+    {
+      name: 'Global Relay Maps',
+      domain: 'maps.net',
+      url: 'https://maps.net',
+      desc: 'Triangulate coordinates and ping surviving server bunkers.',
+      icon: Map,
+      status: mapNodeUnlocked || isCaseSolved ? 'Online' : 'Partial',
+      accent: mapNodeUnlocked || isCaseSolved ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10' : 'text-amber-300 border-amber-500/30 bg-amber-500/10',
+      recommended: currentStep === 4
+    },
+    {
+      name: 'Cold Storage Drive',
+      domain: 'drive.net',
+      url: 'https://drive.net',
+      desc: 'Unlock classified files and submit your final case verdict.',
+      icon: HardDrive,
+      status: driveUnlocked || isCaseSolved ? 'Unlocked' : 'Encrypted',
+      accent: driveUnlocked || isCaseSolved ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10' : 'text-red-300 border-red-500/30 bg-red-500/10',
+      locked: !driveUnlocked && !isCaseSolved,
+      recommended: currentStep === 5
+    }
+  ];
 
-      <div className="flex-1 max-w-4xl w-full mx-auto px-5 py-6 flex flex-col justify-start">
-        {/* Brand Header */}
-        <div className="text-center my-4">
-          <div className="inline-flex items-center space-x-3 mb-1.5">
-            <span className="text-3xl md:text-4xl font-bold tracking-tight text-white glow-cyan">
-              SEARCH<span className="text-cyber-cyan">.NET</span>
-            </span>
-            <span className="px-2 py-0.5 text-[10px] tracking-widest bg-cyber-cyan/10 border border-cyber-cyan/50 text-cyber-cyan">
-              CACHED_INDEX
-            </span>
+  return (
+    <div className="h-full flex flex-col bg-transparent text-slate-200 overflow-y-auto">
+      <div className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col">
+        {/* Hero Header */}
+        <div className="text-center mb-6">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyber-cyan text-[11px] font-medium mb-3">
+            <Globe className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '10s' }} />
+            <span>Decentralized Emergency Index • {difficulty.label}</span>
           </div>
-          <p className="text-xs text-slate-400 max-w-md mx-auto font-sans">
-            Emergency decentralized query engine. Accessing surviving fiber memory banks.
+
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-2">
+            SEARCH<span className="text-cyber-cyan">.NET</span>
+          </h1>
+          <p className="text-sm text-slate-400 max-w-lg mx-auto">
+            94% of the global internet has gone dark. Search the surviving fragments to uncover what triggered the collapse.
           </p>
         </div>
 
-        {/* Live Storyline Mission Banner */}
-        <div className="mb-5 p-4 bg-[#071020]/90 border-l-4 border-l-cyber-cyan border border-cyber-border flex items-start space-x-3">
-          <Compass className="w-5 h-5 text-cyber-cyan shrink-0 mt-0.5 animate-pulse" />
-          <div className="flex-1 text-xs">
-            <div className="text-cyber-cyan font-bold tracking-widest uppercase text-[10px] mb-0.5">
-              ACTIVE_OBJECTIVE [PHASE_0{currentStep}]
-            </div>
-            <div className="text-white font-bold font-sans text-sm">{activeObjective?.name}</div>
-            <div className="text-slate-300 font-sans text-xs mt-0.5">{activeObjective?.objective}</div>
-            <div className="text-amber-300 text-[11px] mt-2">
-              [HINT]: {activeObjective?.targetHint}
-            </div>
-          </div>
-        </div>
-
-        {/* Search Bar Input */}
-        <div className="relative mb-5">
+        {/* Modern Search Bar */}
+        <div className="max-w-3xl w-full mx-auto mb-6">
           <form
             onSubmit={handleSubmit}
-            className="flex items-center bg-[#040812] border-2 border-cyber-cyan/60 focus-within:border-cyber-cyan px-4 py-2.5 transition-all shadow-[0_0_20px_rgba(6,182,212,0.1)]"
+            className="flex items-center bg-[#0a1222]/90 border border-slate-700/90 focus-within:border-cyber-cyan focus-within:shadow-[0_0_25px_rgba(6,182,212,0.18)] rounded-xl px-4 py-2.5 transition-all"
           >
             <Search className="w-5 h-5 text-cyber-cyan mr-3 shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`QUERY_DB >> 'blackout', '${mystery.engineer.name}', '${mystery.daughter}'...`}
-              className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
+              placeholder={`Search clues, names, or topics (e.g. "blackout", "${mystery.engineer.name}")...`}
+              className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
               autoFocus
             />
             {query && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="p-1 text-slate-400 hover:text-white transition ml-1 shrink-0"
-                title="Clear search query"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition ml-1 shrink-0"
+                title="Clear search"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
             <button
               type="submit"
-              className="bg-cyber-cyan hover:bg-cyan-400 active:scale-[0.98] text-black px-4 py-1.5 text-xs font-bold transition flex items-center space-x-1.5 shrink-0 ml-2 cursor-pointer"
+              className="bg-cyber-cyan hover:bg-cyan-400 active:scale-[0.98] text-slate-950 px-4 py-2 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shrink-0 ml-2 cursor-pointer shadow-[0_0_15px_rgba(6,182,212,0.3)]"
             >
-              <span>EXECUTE</span>
-              <CornerDownLeft className="w-3 h-3" />
+              <span>Search</span>
+              <CornerDownLeft className="w-3.5 h-3.5" />
             </button>
           </form>
 
           {/* Quick Suggestions */}
-          <div className="flex flex-wrap gap-1.5 mt-3 items-center text-xs">
+          <div className="flex flex-wrap gap-2 mt-3 items-center justify-center text-xs">
             <span className="text-slate-500 text-[11px] flex items-center mr-1">
-              <Sparkles className="w-3 h-3 mr-1 text-amber-400" /> TAGS:
+              <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> Quick searches:
             </span>
             {suggestions.map((sug) => (
               <button
@@ -153,7 +195,7 @@ export default function SearchSite() {
                   setQuery(sug);
                   handleSearch(sug);
                 }}
-                className="px-2.5 py-1 bg-[#081020] hover:bg-cyber-cyan/20 border border-cyber-border hover:border-cyber-cyan text-slate-300 hover:text-cyan-200 transition text-[11px]"
+                className="px-3 py-1 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700/80 hover:border-cyber-cyan/60 text-slate-300 hover:text-cyan-200 transition text-xs"
               >
                 {sug}
               </button>
@@ -164,30 +206,39 @@ export default function SearchSite() {
                 setQuery('');
                 handleSearch('');
               }}
-              className="px-2.5 py-1 bg-[#081020] hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 transition text-[11px]"
+              className="px-3 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 transition text-xs font-medium"
             >
-              BROWSE ALL
+              Browse All
             </button>
           </div>
         </div>
 
-        {/* Results Container */}
-        {hasSearched && (
-          <div className="mt-2 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-cyber-border text-[11px] text-slate-400">
+        {/* Results View */}
+        {hasSearched ? (
+          <div className="max-w-3xl w-full mx-auto space-y-3 pb-6">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-800 text-xs text-slate-400">
               <span>
-                [{results.length}] PARTITION MATCHES{' '}
-                {lastExecutedTerm ? `FOR "${lastExecutedTerm}"` : '(ALL CACHED NODES)'}
+                Found <span className="text-white font-semibold">{results.length}</span>{' '}
+                {results.length === 1 ? 'result' : 'results'}{' '}
+                {lastExecutedTerm ? `for "${lastExecutedTerm}"` : '(all cached pages)'}
               </span>
-              <span className="text-slate-500">SEED: {mystery.seed}</span>
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="text-cyber-cyan hover:text-cyan-300 text-xs font-medium"
+              >
+                ← Back to Hub
+              </button>
             </div>
 
             {results.length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-cyber-border bg-[#060b16]/80">
+              <div className="p-8 text-center rounded-xl border border-dashed border-slate-700 bg-slate-900/50">
                 <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto mb-2 opacity-80" />
-                <h4 className="text-sm text-slate-300 font-bold">NO PERSISTENT LOGS MATCHED</h4>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto font-sans">
-                  Try broader terms like <code className="text-cyber-cyan">blackout</code>, <code className="text-cyber-cyan">{mystery.engineer.name}</code>, or <code className="text-cyber-cyan">{mystery.daughter}</code>.
+                <h4 className="text-sm text-white font-semibold">No matching records found</h4>
+                <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                  Try searching for <code className="text-cyber-cyan font-mono">blackout</code>,{' '}
+                  <code className="text-cyber-cyan font-mono">{mystery.engineer.name}</code>, or{' '}
+                  <code className="text-cyber-cyan font-mono">{mystery.daughter}</code>.
                 </p>
               </div>
             ) : (
@@ -198,81 +249,152 @@ export default function SearchSite() {
                     if (isSelectingInside(e.currentTarget)) return;
                     navigateTo(res.url);
                   }}
-                  className="group p-4 bg-[#070e1d]/90 hover:bg-[#0c1830] border border-cyber-border hover:border-cyber-cyan cursor-pointer transition"
+                  className="group p-4 rounded-xl bg-[#0a1222]/85 hover:bg-[#101c34] border border-slate-800 hover:border-cyber-cyan/60 cursor-pointer transition-all shadow-sm"
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] tracking-wider text-cyber-cyan px-2 py-0.5 bg-cyber-cyan/10 border border-cyber-cyan/30">
+                    <span className="text-[11px] font-medium text-cyber-cyan px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25">
                       {res.category}
                     </span>
-                    <span className="text-[11px] text-slate-400 group-hover:text-cyber-cyan transition flex items-center">
+                    <span className="text-xs text-slate-400 group-hover:text-cyber-cyan transition flex items-center font-mono">
                       {res.url}
-                      <ArrowRight className="w-3 h-3 ml-1 transition group-hover:translate-x-1" />
+                      <ArrowRight className="w-3.5 h-3.5 ml-1.5 transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>
-                  <h3 className="text-sm font-semibold text-white group-hover:text-cyan-300 transition mb-1 font-sans">
+                  <h3 className="text-base font-semibold text-white group-hover:text-cyan-300 transition mb-1">
                     {res.title}
                   </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed font-sans">
+                  <p className="text-xs text-slate-400 leading-relaxed">
                     {res.snippet}
                   </p>
                 </div>
               ))
             )}
           </div>
-        )}
+        ) : (
+          /* Home Hub: Active Mission + 3D Constellation + Surviving Services Grid */
+          <div className="space-y-6 pb-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              {/* Active Mission Card */}
+              <div className="lg:col-span-6 p-5 rounded-xl bg-gradient-to-br from-[#0b162a] to-[#0a1222] border border-cyan-500/30 shadow-[0_4px_24px_rgba(6,182,212,0.08)] flex flex-col justify-between gap-4">
+                <div className="flex items-start space-x-3.5">
+                  <div className="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyber-cyan shrink-0">
+                    <Compass className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2 mb-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-cyber-cyan">
+                        Current Objective • Phase {currentStep} of 5
+                      </span>
+                      {isCaseSolved && (
+                        <span className="text-[11px] font-semibold text-emerald-400 flex items-center">
+                          <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Case Solved
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="text-lg font-bold text-white">{activeObjective?.name}</h2>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{activeObjective?.objective}</p>
+                    <p className="text-xs text-amber-300/90 mt-3 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 inline-block">
+                      <span className="font-semibold">Tip:</span> {activeObjective?.targetHint}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800/80">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('blackout');
+                      handleSearch('blackout');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyber-cyan text-cyan-200 hover:text-slate-950 border border-cyan-500/40 text-xs font-bold transition flex items-center justify-center space-x-1.5"
+                  >
+                    <span>Search "blackout"</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('https://maps.net')}
+                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold transition"
+                  >
+                    Open 3D Relay Globe
+                  </button>
+                </div>
+              </div>
 
-        {/* Intro Help */}
-        {!hasSearched && (
-          <div className="mt-4 p-5 bg-[#060c18]/90 border border-cyber-border">
-            <h4 className="text-xs uppercase tracking-widest text-cyber-cyan font-bold mb-2 flex items-center">
-              <span className="w-2 h-2 bg-cyber-cyan mr-2 animate-ping" />
-              INVESTIGATION_PROTOCOL
-            </h4>
-            <p className="text-xs text-slate-300 leading-relaxed mb-3 font-sans">
-              Over 94% of the global internet collapsed within 48 minutes. Trace the surviving fragments before the remaining relay shuts down.
-            </p>
-            <ol className="text-xs text-slate-400 space-y-1.5 list-decimal list-inside font-sans">
-              <li>
-                Query{' '}
-                <button
-                  type="button"
-                  onClick={() => { setQuery('blackout'); handleSearch('blackout'); }}
-                  className="text-cyan-300 hover:text-cyan-200 underline font-mono font-bold"
-                >
-                  "blackout"
-                </button>{' '}
-                to inspect survivor reports on{' '}
-                <button
-                  type="button"
-                  onClick={() => navigateTo('https://news.net/blackout-report')}
-                  className="font-bold text-white hover:text-cyber-cyan underline"
-                >
-                  news.net
-                </button>.
-              </li>
-              <li>
-                Locate{' '}
-                <button
-                  type="button"
-                  onClick={() => { setQuery(mystery.engineer.name); handleSearch(mystery.engineer.name); }}
-                  className="text-cyan-300 hover:text-cyan-200 underline font-mono"
-                >
-                  {mystery.engineer.name}
-                </button>{' '}
-                and descramble the corrupted memo on {mystery.engineer.location}.
-              </li>
-              <li>
-                Check whistleblower leaks on{' '}
-                <button
-                  type="button"
-                  onClick={() => navigateTo('https://forum.net/thread/404')}
-                  className="font-bold text-white hover:text-cyber-cyan underline"
-                >
-                  forum.net (#404)
-                </button>{' '}
-                for email & password ciphers.
-              </li>
-            </ol>
+              {/* Interactive 3D Network Mesh Constellation */}
+              <div className="lg:col-span-6">
+                <NetworkMesh3D
+                  currentStep={currentStep}
+                  mailLoggedIn={mailLoggedIn}
+                  mapNodeUnlocked={mapNodeUnlocked}
+                  driveUnlocked={driveUnlocked}
+                  isCaseSolved={isCaseSolved}
+                  onNavigate={navigateTo}
+                  heightClass="h-64"
+                />
+              </div>
+            </div>
+
+            {/* Surviving Services Grid */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Surviving Network Services
+                </h3>
+                <span className="text-[11px] text-slate-500">
+                  Click any service to investigate
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {services.map((svc) => {
+                  const Icon = svc.icon;
+                  return (
+                    <button
+                      type="button"
+                      key={svc.domain}
+                      onClick={() => navigateTo(svc.url)}
+                      className={`group text-left p-4 rounded-xl border transition-all flex flex-col justify-between ${
+                        svc.recommended && !isCaseSolved
+                          ? 'bg-[#0d1a30]/90 border-cyber-cyan/60 shadow-[0_0_20px_rgba(6,182,212,0.12)] hover:border-cyber-cyan'
+                          : 'bg-[#0a1222]/80 border-slate-800/90 hover:border-slate-600 hover:bg-[#0e182d]'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-2.5">
+                          <div className="flex items-center space-x-2.5">
+                            <div className="p-2 rounded-lg bg-slate-900 border border-slate-700/80 text-cyber-cyan group-hover:scale-105 transition-transform">
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-white group-hover:text-cyan-300 transition">
+                                {svc.name}
+                              </div>
+                              <div className="text-[11px] font-mono text-slate-500">{svc.domain}</div>
+                            </div>
+                          </div>
+                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border flex items-center space-x-1 ${svc.accent}`}>
+                            {svc.locked && <Lock className="w-2.5 h-2.5" />}
+                            <span>{svc.status}</span>
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 leading-relaxed">
+                          {svc.desc}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                        {svc.recommended && !isCaseSolved ? (
+                          <span className="text-cyber-cyan font-semibold">Recommended next</span>
+                        ) : (
+                          <span className="text-slate-500 group-hover:text-slate-300 transition">Open service</span>
+                        )}
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyber-cyan group-hover:translate-x-1 transition-all" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
       </div>
