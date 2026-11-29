@@ -1,21 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { HardDrive, Lock, Unlock, FileText, AlertTriangle, Key, Award, ShieldAlert } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
+import { isSelectingInside } from '../../utils/selectionGuard';
+
+function normalizePassphrase(raw) {
+  if (!raw) return '';
+  return raw
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/^(?:drive\s+)?(?:master\s+)?(?:passphrase|password|key)\s*[:=]\s*/i, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .toUpperCase();
+}
 
 export default function DriveSite() {
-  const { mystery, difficulty, driveUnlocked, setDriveUnlocked, setIsVictoryModalOpen, setIsCaseSolved, showToast } = useGame();
+  const { mystery, difficulty, driveUnlocked, setDriveUnlocked, discoveredClues, setIsVictoryModalOpen, setIsCaseSolved, navigateTo, showToast } = useGame();
   const [passphraseInput, setPassphraseInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [selectedFile, setSelectedFile] = useState(mystery.driveData.files[0]);
   const [selectedHypothesis, setSelectedHypothesis] = useState(null);
   const [hypothesisResult, setHypothesisResult] = useState(null);
 
+  const discoveredPassClue = discoveredClues.find(c => c.id === 'clue_drive_pass');
+
+  useEffect(() => {
+    setSelectedFile(mystery.driveData.files[0]);
+    if (!driveUnlocked) {
+      setPassphraseInput('');
+      setErrorMsg('');
+      setSelectedHypothesis(null);
+      setHypothesisResult(null);
+    }
+  }, [mystery.seed, driveUnlocked]);
+
   const handleUnlockDrive = async (e) => {
     e?.preventDefault();
     setErrorMsg('');
 
-    const isLocalMatch = passphraseInput.trim().toUpperCase() === mystery.passphrase;
+    const normalizedPass = normalizePassphrase(passphraseInput);
+    const isLocalMatch = normalizedPass === mystery.passphrase;
 
     try {
       const res = await fetch('/api/verify-clue', {
@@ -25,7 +50,7 @@ export default function DriveSite() {
           type: 'drive-unlock',
           seed: mystery.seed,
           difficulty: difficulty.id,
-          payload: { passphrase: passphraseInput }
+          payload: { passphrase: normalizedPass }
         })
       });
       const data = await res.json();
@@ -144,21 +169,39 @@ export default function DriveSite() {
             </button>
           </form>
 
-          {difficulty.allowQuickFill ? (
+          {difficulty.allowQuickFill || discoveredPassClue ? (
             <div className="mt-5 pt-4 border-t border-cyber-border text-center">
               <p className="text-[11px] text-slate-400 mb-2 font-sans">
-                Hint: Discovered in sent dispatch on <span className="text-cyber-cyan">mail.net</span>
+                Hint: Discovered in sent dispatch on{' '}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('https://mail.net')}
+                  className="text-cyber-cyan hover:underline font-mono"
+                >
+                  mail.net
+                </button>
               </p>
               <button
+                type="button"
                 onClick={handleQuickFillPassphrase}
                 className="text-[10px] text-cyan-400 hover:text-cyan-300 underline tracking-wide"
               >
-                [AUTO-FILL: {mystery.passphrase}]
+                {discoveredPassClue && !difficulty.allowQuickFill
+                  ? `[FILL DISCOVERED PASSPHRASE: ${mystery.passphrase}]`
+                  : `[AUTO-FILL: ${mystery.passphrase}]`}
               </button>
             </div>
           ) : (
-            <div className="mt-5 pt-4 border-t border-cyber-border text-center text-[10px] text-red-400">
-              HARD MODE: Auto-fill disabled. Input master passphrase manually.
+            <div className="mt-5 pt-4 border-t border-cyber-border text-center text-[10px] text-amber-400/90">
+              {difficulty.id.toUpperCase()} MODE: Find the passphrase in{' '}
+              <button
+                type="button"
+                onClick={() => navigateTo('https://mail.net')}
+                className="text-cyber-cyan hover:underline font-mono"
+              >
+                mail.net
+              </button>{' '}
+              sent dispatch.
             </div>
           )}
         </div>
@@ -191,7 +234,11 @@ export default function DriveSite() {
             return (
               <div
                 key={f.id}
-                onClick={() => { sfx.playClick(); setSelectedFile(f); }}
+                onClick={(e) => {
+                  if (isSelectingInside(e.currentTarget)) return;
+                  sfx.playClick();
+                  setSelectedFile(f);
+                }}
                 className={`p-3 border cursor-pointer transition ${
                   isSel
                     ? isTarget ? 'bg-[#1a180d] border-amber-400' : 'bg-[#0c1830] border-cyber-cyan'
@@ -258,7 +305,11 @@ export default function DriveSite() {
                   return (
                     <div
                       key={hypo.id}
-                      onClick={() => { sfx.playClick(); setSelectedHypothesis(hypo.id); }}
+                      onClick={(e) => {
+                        if (isSelectingInside(e.currentTarget)) return;
+                        sfx.playClick();
+                        setSelectedHypothesis(hypo.id);
+                      }}
                       className={`p-3.5 border cursor-pointer transition ${
                         isChecked
                           ? 'bg-[#16223c] border-amber-400 text-white'

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Search, Globe, AlertTriangle, ArrowRight, CornerDownLeft, Sparkles, Compass } from 'lucide-react';
+import { Search, Globe, AlertTriangle, ArrowRight, CornerDownLeft, Sparkles, Compass, X } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
+import { isSelectingInside } from '../../utils/selectionGuard';
 
 export default function SearchSite() {
   const { mystery, navigateTo, currentStep, difficulty } = useGame();
   const [query, setQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const [lastExecutedTerm, setLastExecutedTerm] = useState('');
   const [results, setResults] = useState([]);
 
   const suggestions = [
@@ -20,25 +22,41 @@ export default function SearchSite() {
 
   const handleSearch = (searchTerm) => {
     sfx.playClick();
-    const term = (searchTerm || query).trim().toLowerCase();
-    if (!term) return;
+    const rawTerm = searchTerm !== undefined ? searchTerm : query;
+    const term = rawTerm.trim().toLowerCase();
 
     setHasSearched(true);
+    setLastExecutedTerm(rawTerm.trim());
+
+    if (!term) {
+      setResults(mystery.searchDatabase);
+      return;
+    }
 
     const matched = mystery.searchDatabase.filter(item => {
       const matchKeyword = item.keywords.some(k => term.includes(k) || k.includes(term));
       const matchTitle = item.title.toLowerCase().includes(term);
       const matchSnippet = item.snippet.toLowerCase().includes(term);
-      return matchKeyword || matchTitle || matchSnippet;
+      const matchSite = item.site.toLowerCase().includes(term);
+      const matchUrl = item.url.toLowerCase().includes(term);
+      const matchCategory = item.category.toLowerCase().includes(term);
+      return matchKeyword || matchTitle || matchSnippet || matchSite || matchUrl || matchCategory;
     });
 
     setResults(matched);
   };
 
-  const onKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      handleSearch();
-    }
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    handleSearch();
+  };
+
+  const handleClearSearch = () => {
+    sfx.playClick();
+    setQuery('');
+    setHasSearched(false);
+    setLastExecutedTerm('');
+    setResults([]);
   };
 
   const activeObjective = mystery.storylineSteps[currentStep - 1];
@@ -90,27 +108,37 @@ export default function SearchSite() {
 
         {/* Search Bar Input */}
         <div className="relative mb-5">
-          <div className="flex items-center bg-[#040812] border-2 border-cyber-cyan/60 focus-within:border-cyber-cyan px-4 py-3 transition-all shadow-[0_0_20px_rgba(6,182,212,0.1)]">
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center bg-[#040812] border-2 border-cyber-cyan/60 focus-within:border-cyber-cyan px-4 py-2.5 transition-all shadow-[0_0_20px_rgba(6,182,212,0.1)]"
+          >
             <Search className="w-5 h-5 text-cyber-cyan mr-3 shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onKeyDown}
               placeholder={`QUERY_DB >> 'blackout', '${mystery.engineer.name}', '${mystery.daughter}'...`}
               className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none font-mono"
               autoFocus
             />
             {query && (
               <button
-                onClick={() => handleSearch()}
-                className="bg-cyber-cyan hover:bg-cyan-400 text-black px-4 py-1.5 text-xs font-bold transition flex items-center space-x-1.5 shrink-0 ml-2"
+                type="button"
+                onClick={handleClearSearch}
+                className="p-1 text-slate-400 hover:text-white transition ml-1 shrink-0"
+                title="Clear search query"
               >
-                <span>EXECUTE</span>
-                <CornerDownLeft className="w-3 h-3" />
+                <X className="w-4 h-4" />
               </button>
             )}
-          </div>
+            <button
+              type="submit"
+              className="bg-cyber-cyan hover:bg-cyan-400 active:scale-[0.98] text-black px-4 py-1.5 text-xs font-bold transition flex items-center space-x-1.5 shrink-0 ml-2 cursor-pointer"
+            >
+              <span>EXECUTE</span>
+              <CornerDownLeft className="w-3 h-3" />
+            </button>
+          </form>
 
           {/* Quick Suggestions */}
           <div className="flex flex-wrap gap-1.5 mt-3 items-center text-xs">
@@ -119,6 +147,7 @@ export default function SearchSite() {
             </span>
             {suggestions.map((sug) => (
               <button
+                type="button"
                 key={sug}
                 onClick={() => {
                   setQuery(sug);
@@ -129,6 +158,16 @@ export default function SearchSite() {
                 {sug}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                handleSearch('');
+              }}
+              className="px-2.5 py-1 bg-[#081020] hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 transition text-[11px]"
+            >
+              BROWSE ALL
+            </button>
           </div>
         </div>
 
@@ -136,7 +175,10 @@ export default function SearchSite() {
         {hasSearched && (
           <div className="mt-2 space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-cyber-border text-[11px] text-slate-400">
-              <span>[{results.length}] PARTITION MATCHES</span>
+              <span>
+                [{results.length}] PARTITION MATCHES{' '}
+                {lastExecutedTerm ? `FOR "${lastExecutedTerm}"` : '(ALL CACHED NODES)'}
+              </span>
               <span className="text-slate-500">SEED: {mystery.seed}</span>
             </div>
 
@@ -152,7 +194,10 @@ export default function SearchSite() {
               results.map((res, idx) => (
                 <div
                   key={idx}
-                  onClick={() => navigateTo(res.url)}
+                  onClick={(e) => {
+                    if (isSelectingInside(e.currentTarget)) return;
+                    navigateTo(res.url);
+                  }}
                   className="group p-4 bg-[#070e1d]/90 hover:bg-[#0c1830] border border-cyber-border hover:border-cyber-cyan cursor-pointer transition"
                 >
                   <div className="flex items-center justify-between mb-1.5">
@@ -187,9 +232,46 @@ export default function SearchSite() {
               Over 94% of the global internet collapsed within 48 minutes. Trace the surviving fragments before the remaining relay shuts down.
             </p>
             <ol className="text-xs text-slate-400 space-y-1.5 list-decimal list-inside font-sans">
-              <li>Query <span className="text-cyan-300 font-mono font-bold">"blackout"</span> to inspect survivor reports on <strong className="text-white">news.net</strong>.</li>
-              <li>Locate <span className="text-cyan-300 font-mono">{mystery.engineer.name}</span> and descramble the corrupted memo on {mystery.engineer.location}.</li>
-              <li>Check whistleblower leaks on <strong className="text-white">forum.net</strong> (#404) for email & password ciphers.</li>
+              <li>
+                Query{' '}
+                <button
+                  type="button"
+                  onClick={() => { setQuery('blackout'); handleSearch('blackout'); }}
+                  className="text-cyan-300 hover:text-cyan-200 underline font-mono font-bold"
+                >
+                  "blackout"
+                </button>{' '}
+                to inspect survivor reports on{' '}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('https://news.net/blackout-report')}
+                  className="font-bold text-white hover:text-cyber-cyan underline"
+                >
+                  news.net
+                </button>.
+              </li>
+              <li>
+                Locate{' '}
+                <button
+                  type="button"
+                  onClick={() => { setQuery(mystery.engineer.name); handleSearch(mystery.engineer.name); }}
+                  className="text-cyan-300 hover:text-cyan-200 underline font-mono"
+                >
+                  {mystery.engineer.name}
+                </button>{' '}
+                and descramble the corrupted memo on {mystery.engineer.location}.
+              </li>
+              <li>
+                Check whistleblower leaks on{' '}
+                <button
+                  type="button"
+                  onClick={() => navigateTo('https://forum.net/thread/404')}
+                  className="font-bold text-white hover:text-cyber-cyan underline"
+                >
+                  forum.net (#404)
+                </button>{' '}
+                for email & password ciphers.
+              </li>
             </ol>
           </div>
         )}

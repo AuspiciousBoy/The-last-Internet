@@ -16,10 +16,11 @@ import CyberBackground3D from './visuals/CyberBackground3D';
 export default function BrowserShell() {
   const { 
     activeTab, 
-    toastMessage, 
+    toastMessage,
     is3DMode,
     isSettingsModalOpen,
     setIsSettingsModalOpen,
+    setIsEvidenceDrawerOpen,
     mystery,
     currentStep,
     discoveredClues
@@ -45,7 +46,7 @@ export default function BrowserShell() {
   };
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#03060c] text-[#E2E8F0] overflow-hidden relative select-none">
+    <div className="w-screen h-screen flex flex-col bg-[#03060c] text-[#E2E8F0] overflow-hidden relative select-text">
       {/* 3D WebGL Three.js Cyber Background */}
       {is3DMode && <CyberBackground3D />}
 
@@ -82,9 +83,23 @@ export default function BrowserShell() {
             <span className="hidden md:inline">PACKETS: <span className="text-amber-400">6% SURVIVING</span></span>
           </div>
           <div className="flex items-center space-x-3">
-            <span>PHASE: <span className="text-cyber-cyan font-bold">0{currentStep}/05</span></span>
+            <button
+              type="button"
+              onClick={() => setIsEvidenceDrawerOpen(true)}
+              className="hover:text-white transition"
+              title="Open Mission Objectives"
+            >
+              PHASE: <span className="text-cyber-cyan font-bold">0{currentStep}/05</span>
+            </button>
             <span className="text-slate-600">|</span>
-            <span>CLUES: <span className="text-emerald-400 font-bold">{discoveredClues.length}</span></span>
+            <button
+              type="button"
+              onClick={() => setIsEvidenceDrawerOpen(true)}
+              className="hover:text-white transition"
+              title="Open Evidence Locker"
+            >
+              CLUES: <span className="text-emerald-400 font-bold">{discoveredClues.length}</span>
+            </button>
           </div>
         </footer>
       </div>

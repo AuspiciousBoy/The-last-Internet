@@ -2,6 +2,7 @@ import React from 'react';
 import { Settings, X, Shield, Zap, Skull, RefreshCw, Volume2, Box } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
+import { isSelectingInside } from '../../utils/selectionGuard';
 
 export default function SettingsModal({ isOpen, onClose }) {
   const { 
@@ -47,7 +48,7 @@ export default function SettingsModal({ isOpen, onClose }) {
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 font-mono select-none">
+    <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 font-mono select-text">
       <div className="max-w-xl w-full bg-[#050914] border-2 border-cyber-cyan/60 p-6 shadow-[0_0_50px_rgba(6,182,212,0.2)] relative text-slate-200">
         {/* Corner brackets */}
         <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-cyber-cyan" />
@@ -84,7 +85,11 @@ export default function SettingsModal({ isOpen, onClose }) {
               return (
                 <div
                   key={lvl.id}
-                  onClick={() => { sfx.playClick(); changeDifficulty(lvl.id); }}
+                  onClick={(e) => {
+                    if (isSelectingInside(e.currentTarget)) return;
+                    sfx.playClick();
+                    changeDifficulty(lvl.id);
+                  }}
                   className={`p-3.5 border cursor-pointer transition flex items-start space-x-3 ${
                     isSelected
                       ? `${lvl.color} ${lvl.activeBg}`
@@ -138,7 +143,8 @@ export default function SettingsModal({ isOpen, onClose }) {
           </button>
 
           <button
-            onClick={() => setIs3DMode(!is3DMode)}
+            type="button"
+            onClick={() => { sfx.playClick(); setIs3DMode(!is3DMode); }}
             className={`p-2.5 border flex items-center justify-center space-x-2 transition ${
               is3DMode ? 'bg-cyan-950/40 border-cyber-cyan text-cyber-cyan font-bold' : 'bg-[#081020] border-cyber-border text-slate-400'
             }`}

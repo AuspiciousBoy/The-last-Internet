@@ -3,10 +3,20 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
     background-color: #03060c;
     color: #dbeafe;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  button,
+  [role="button"],
+  svg text {
+    user-select: text;
+    -webkit-user-select: text;
   }
 }
 

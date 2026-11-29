@@ -1,17 +1,32 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Newspaper, ShieldAlert, Clock, CheckCircle2, Unlock, Cpu } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
+import { isSelectingInside } from '../../utils/selectionGuard';
 
 export default function NewsSite() {
-  const { mystery, currentUrl, navigateTo, addClue, discoveredClues, difficulty } = useGame();
+  const {
+    mystery,
+    currentUrl,
+    navigateTo,
+    addClue,
+    discoveredClues,
+    difficulty,
+    bufferDescrambled,
+    setBufferDescrambled
+  } = useGame();
   
   const articleIdFromUrl = currentUrl.split('news.net/')[1]?.split('?')[0];
   const initialArticle = mystery.newsArticles.find(a => a.id === articleIdFromUrl) || mystery.newsArticles[0];
   const [selectedArticle, setSelectedArticle] = useState(initialArticle);
-
-  const [isDescrambled, setIsDescrambled] = useState(false);
   const [isDescrambling, setIsDescrambling] = useState(false);
+
+  useEffect(() => {
+    const idFromUrl = currentUrl.split('news.net/')[1]?.split('?')[0];
+    const matched = mystery.newsArticles.find(a => a.id === idFromUrl) || mystery.newsArticles[0];
+    setSelectedArticle(matched);
+    setIsDescrambling(false);
+  }, [currentUrl, mystery]);
 
   const handleSelectArticle = (art) => {
     sfx.playClick();
@@ -27,7 +42,7 @@ export default function NewsSite() {
     setIsDescrambling(true);
     setTimeout(() => {
       sfx.playAccessGranted();
-      setIsDescrambled(true);
+      setBufferDescrambled(true);
       setIsDescrambling(false);
       addClue({
         id: "clue_thorne_email",
@@ -61,7 +76,10 @@ export default function NewsSite() {
             return (
               <div
                 key={art.id}
-                onClick={() => handleSelectArticle(art)}
+                onClick={(e) => {
+                  if (isSelectingInside(e.currentTarget)) return;
+                  handleSelectArticle(art);
+                }}
                 className={`p-3 border cursor-pointer transition ${
                   isSelected
                     ? 'bg-[#0c1830] border-cyber-cyan'
@@ -125,12 +143,13 @@ export default function NewsSite() {
                       <span>CORRUPTED OPTICAL BUFFER ({difficulty.id.toUpperCase()})</span>
                     </div>
 
-                    {!isDescrambled ? (
+                    {!bufferDescrambled ? (
                       <div>
                         <div className="p-3 bg-black/70 border border-red-500/30 text-[11px] font-mono text-red-300/80 mb-3 tracking-widest break-all">
                           {selectedArticle.corruptedCipher} ... [CARRIER PARITY ERROR]
                         </div>
                         <button
+                          type="button"
                           onClick={handleDescrambleBuffer}
                           disabled={isDescrambling}
                           className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition flex items-center space-x-2"
@@ -163,21 +182,29 @@ export default function NewsSite() {
                 EXTRACTED_EVIDENCE
               </h4>
               <div className="space-y-2">
-                {selectedArticle.cluesEarned.map(clue => (
-                  <div key={clue.id} className="flex items-start justify-between bg-[#040812] p-2.5 border border-cyber-border text-xs">
-                    <div>
-                      <span className="text-cyan-300 font-bold mr-2">[{clue.category}]</span>
-                      <span className="text-white font-semibold">{clue.label}</span>
-                      <p className="text-slate-400 text-[11px] mt-0.5 font-sans">{clue.description}</p>
+                {selectedArticle.cluesEarned.map(clue => {
+                  const isLogged = discoveredClues.some(d => d.id === clue.id);
+                  return (
+                    <div key={clue.id} className="flex items-start justify-between bg-[#040812] p-2.5 border border-cyber-border text-xs gap-3">
+                      <div>
+                        <span className="text-cyan-300 font-bold mr-2">[{clue.category}]</span>
+                        <span className="text-white font-semibold">{clue.label}</span>
+                        <p className="text-slate-400 text-[11px] mt-0.5 font-sans">{clue.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addClue(clue, { notifyDuplicate: true })}
+                        className={`px-2.5 py-1 font-bold text-[10px] transition shrink-0 ${
+                          isLogged
+                            ? 'bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/70'
+                            : 'bg-cyber-cyan text-black hover:bg-cyan-300'
+                        }`}
+                      >
+                        {isLogged ? '✓ LOGGED' : 'LOG CLUE'}
+                      </button>
                     </div>
-                    <button
-                      onClick={() => addClue(clue)}
-                      className="px-2.5 py-1 bg-cyber-cyan/20 hover:bg-cyber-cyan text-cyber-cyan hover:text-black font-bold text-[10px] transition"
-                    >
-                      LOGGED
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

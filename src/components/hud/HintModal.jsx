@@ -8,7 +8,7 @@ export default function HintModal() {
   if (!isHintModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 font-mono select-none">
+    <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4 font-mono select-text">
       <div className="max-w-xl w-full bg-[#050914] border-2 border-amber-500/60 p-6 shadow-2xl relative text-slate-200">
         <div className="flex items-center justify-between pb-3 border-b border-cyber-border mb-4">
           <div className="flex items-center space-x-2 text-amber-400">

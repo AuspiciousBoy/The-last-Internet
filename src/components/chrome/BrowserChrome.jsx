@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ArrowLeft, ArrowRight, RotateCw, Shield, Wifi, Clock, 
   Search, Newspaper, MessageSquare, Mail, Map, HardDrive, 
   HelpCircle, RefreshCw, Briefcase, Volume2, VolumeX, 
-  Box, Target, Settings, Sliders, Terminal 
+  Box, Target, Settings, Sliders, Terminal, Copy, Check, CornerDownLeft 
 } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
@@ -31,8 +31,35 @@ export default function BrowserChrome() {
     toggleMute,
     resetGame,
     discoveredClues,
-    isCaseSolved
+    isCaseSolved,
+    showToast
   } = useGame();
+
+  const [urlInput, setUrlInput] = useState(currentUrl);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  useEffect(() => {
+    setUrlInput(currentUrl);
+  }, [currentUrl]);
+
+  const handleUrlSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = urlInput.trim();
+    if (!trimmed) return;
+    navigateTo(trimmed);
+  };
+
+  const handleCopyUrl = async () => {
+    sfx.playClick();
+    try {
+      await navigator.clipboard.writeText(currentUrl);
+      setCopiedUrl(true);
+      showToast(`COPIED URI: ${currentUrl}`);
+      setTimeout(() => setCopiedUrl(false), 1800);
+    } catch {
+      showToast('Select the URI text and press Ctrl+C to copy.');
+    }
+  };
 
   const tabs = [
     { id: 'search.net', code: '01', name: 'SEARCH.NET', icon: Search, url: 'https://search.net', status: isCaseSolved ? 'REVIVED' : 'DEGRADED', badgeColor: isCaseSolved ? 'text-emerald-400' : 'text-amber-400' },
@@ -52,7 +79,7 @@ export default function BrowserChrome() {
   const currentObjective = mystery.storylineSteps[currentStep - 1];
 
   return (
-    <header className="bg-[#040812] border-b-2 border-cyan-500/30 select-none shrink-0 z-20 font-mono">
+    <header className="bg-[#040812] border-b-2 border-cyan-500/30 select-text shrink-0 z-20 font-mono">
       {/* Topmost Tactical HUD Bar (Zero macOS dots) */}
       <div className="flex items-center justify-between px-3 py-1.5 bg-[#03050b] border-b border-cyber-border/70 text-xs">
         {/* Left: System Identifier + Live Segmented Objective */}
@@ -245,14 +272,40 @@ export default function BrowserChrome() {
           </button>
         </div>
 
-        <div className="flex-1 flex items-center bg-[#03060c] border border-cyan-500/30 px-3 py-1 text-xs">
+        <form
+          onSubmit={handleUrlSubmit}
+          className="flex-1 flex items-center bg-[#03060c] border border-cyan-500/30 focus-within:border-cyber-cyan px-3 py-1 text-xs"
+        >
           <Shield className="w-3.5 h-3.5 text-emerald-400 mr-2 shrink-0" />
-          <span className="text-cyber-cyan mr-2 font-bold select-none">URI&gt;&gt;</span>
-          <span className="text-white font-medium truncate select-all">{currentUrl}</span>
-          <span className="ml-auto text-[10px] text-amber-400/80 shrink-0 select-none hidden sm:inline">
+          <span className="text-cyber-cyan mr-2 font-bold">URI&gt;&gt;</span>
+          <input
+            type="text"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            aria-label="Browser address bar"
+            className="flex-1 min-w-0 bg-transparent text-white font-medium focus:outline-none font-mono text-xs"
+          />
+          <button
+            type="submit"
+            className="ml-2 px-2 py-0.5 bg-cyber-cyan/15 hover:bg-cyber-cyan text-cyber-cyan hover:text-black border border-cyber-cyan/40 text-[10px] font-bold transition flex items-center space-x-1 shrink-0"
+            title="Navigate to URI"
+          >
+            <span>GO</span>
+            <CornerDownLeft className="w-2.5 h-2.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyUrl}
+            className="ml-1.5 px-2 py-0.5 bg-[#081020] hover:bg-slate-800 border border-cyber-border text-slate-300 hover:text-white text-[10px] transition flex items-center space-x-1 shrink-0"
+            title="Copy current URI"
+          >
+            {copiedUrl ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+            <span className="hidden sm:inline">{copiedUrl ? 'COPIED' : 'COPY'}</span>
+          </button>
+          <span className="ml-2 text-[10px] text-amber-400/80 shrink-0 hidden md:inline">
             [MESH_TUNNEL_ACTIVE]
           </span>
-        </div>
+        </form>
       </div>
     </header>
   );

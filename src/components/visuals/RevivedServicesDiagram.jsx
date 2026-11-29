@@ -93,7 +93,7 @@ export default function RevivedServicesDiagram({ compact = false, onNavigate }) 
       </div>
 
       {/* Curved Node Path Container */}
-      <div className={`relative w-full ${compact ? 'h-48' : 'h-64 sm:h-72'} select-none`}>
+      <div className={`relative w-full ${compact ? 'h-48' : 'h-64 sm:h-72'} select-text`}>
         {/* Connecting Curve + Segmented Rings SVG */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"

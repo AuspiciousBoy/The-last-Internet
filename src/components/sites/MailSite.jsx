@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Mail, Lock, Unlock, Inbox, Send, FileText, AlertTriangle, Key } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
+import { isSelectingInside } from '../../utils/selectionGuard';
 
 export default function MailSite() {
-  const { mystery, difficulty, mailLoggedIn, setMailLoggedIn, addClue, showToast } = useGame();
+  const { mystery, difficulty, mailLoggedIn, setMailLoggedIn, addClue, discoveredClues, navigateTo, showToast } = useGame();
   
   const [emailInput, setEmailInput] = useState('');
   const [passInput, setPassInput] = useState('');
@@ -12,12 +13,32 @@ export default function MailSite() {
   const [activeFolder, setActiveFolder] = useState('sent');
   const [selectedMail, setSelectedMail] = useState(mystery.webmail.folders.sent[0]);
 
+  useEffect(() => {
+    setActiveFolder('sent');
+    setSelectedMail(mystery.webmail.folders.sent[0]);
+    if (!mailLoggedIn) {
+      setEmailInput('');
+      setPassInput('');
+      setErrorMsg('');
+    }
+  }, [mystery.seed, mailLoggedIn]);
+
+  const normalizeField = (val, pattern) =>
+    (val || '')
+      .trim()
+      .replace(/^["'`]+|["'`]+$/g, '')
+      .replace(pattern, '')
+      .trim();
+
   const handleLogin = async (e) => {
     e?.preventDefault();
     setErrorMsg('');
 
-    const validEmailLocal = emailInput.trim().toLowerCase() === mystery.targetEmail.toLowerCase();
-    const validPassLocal = passInput.trim().toLowerCase() === mystery.targetPassword.toLowerCase();
+    const cleanEmail = normalizeField(emailInput, /^(?:email|user|username|address)\s*[:=]\s*/i);
+    const cleanPass = normalizeField(passInput, /^(?:password|pass|cipher|mnemonic)\s*[:=]\s*/i);
+
+    const validEmailLocal = cleanEmail.toLowerCase() === mystery.targetEmail.toLowerCase();
+    const validPassLocal = cleanPass.toLowerCase() === mystery.targetPassword.toLowerCase();
 
     try {
       const res = await fetch('/api/verify-clue', {
@@ -27,7 +48,7 @@ export default function MailSite() {
           type: 'mail-login',
           seed: mystery.seed,
           difficulty: difficulty.id,
-          payload: { email: emailInput, password: passInput }
+          payload: { email: cleanEmail, password: cleanPass }
         })
       });
       const data = await res.json();
@@ -126,10 +147,35 @@ export default function MailSite() {
             </button>
           </form>
 
-          <div className="mt-5 pt-4 border-t border-cyber-border text-center">
+          <div className="mt-5 pt-4 border-t border-cyber-border text-center space-y-2">
             <p className="text-[11px] text-slate-400 font-sans">
-              Hint: Find the email address on <span className="text-cyber-cyan">forum.net</span> &amp; password mnemonic in <span className="text-cyber-cyan">news.net</span> archives.
+              Hint: Find the email address on{' '}
+              <button
+                type="button"
+                onClick={() => navigateTo('https://forum.net/thread/404')}
+                className="text-cyber-cyan hover:underline font-mono"
+              >
+                forum.net
+              </button>{' '}
+              &amp; password mnemonic in{' '}
+              <button
+                type="button"
+                onClick={() => navigateTo('https://news.net/interview')}
+                className="text-cyber-cyan hover:underline font-mono"
+              >
+                news.net
+              </button>{' '}
+              archives.
             </p>
+            {difficulty.allowQuickFill && (
+              <button
+                type="button"
+                onClick={handleQuickFillCredentials}
+                className="text-[10px] text-cyan-400 hover:text-cyan-300 underline tracking-wide"
+              >
+                [AUTO-FILL: {mystery.targetEmail}]
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -206,7 +252,11 @@ export default function MailSite() {
             return (
               <div
                 key={mail.id}
-                onClick={() => { sfx.playClick(); setSelectedMail(mail); }}
+                onClick={(e) => {
+                  if (isSelectingInside(e.currentTarget)) return;
+                  sfx.playClick();
+                  setSelectedMail(mail);
+                }}
                 className={`p-3 border cursor-pointer transition ${
                   isSel
                     ? 'bg-[#0c1830] border-cyber-cyan'
@@ -272,13 +322,20 @@ export default function MailSite() {
                     Discovered cold vault coordinates (<span className="text-amber-400 font-bold">{mystery.vault.coords}</span>) and master key (<span className="text-cyan-300 font-bold">{mystery.passphrase}</span>).
                   </p>
                   <button
+                    type="button"
                     onClick={() => {
-                      addClue(mystery.webmail.cluesEarnedOnLogin[0]);
-                      addClue(mystery.webmail.cluesEarnedOnLogin[1]);
+                      addClue(mystery.webmail.cluesEarnedOnLogin[0], { notifyDuplicate: true });
+                      addClue(mystery.webmail.cluesEarnedOnLogin[1], { notifyDuplicate: true });
                     }}
-                    className="px-3 py-1.5 bg-cyber-cyan hover:bg-cyan-400 text-black text-xs font-bold transition"
+                    className={`px-3 py-1.5 text-xs font-bold transition ${
+                      mystery.webmail.cluesEarnedOnLogin.every(c => discoveredClues.some(d => d.id === c.id))
+                        ? 'bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/70'
+                        : 'bg-cyber-cyan hover:bg-cyan-400 text-black'
+                    }`}
                   >
-                    LOG CLUES TO LOCKER
+                    {mystery.webmail.cluesEarnedOnLogin.every(c => discoveredClues.some(d => d.id === c.id))
+                      ? '✓ CLUES IN LOCKER'
+                      : 'LOG CLUES TO LOCKER'}
                   </button>
                 </div>
               )}

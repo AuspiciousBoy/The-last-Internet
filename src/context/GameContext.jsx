@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { generateMystery } from '../data/mysteryData';
 import { sfx } from '../utils/soundFX';
 
@@ -24,6 +24,7 @@ export function GameProvider({ children }) {
   const [mailLoggedIn, setMailLoggedIn] = useState(false);
   const [mapNodeUnlocked, setMapNodeUnlocked] = useState(false);
   const [driveUnlocked, setDriveUnlocked] = useState(false);
+  const [bufferDescrambled, setBufferDescrambled] = useState(false);
   const [openedFiles, setOpenedFiles] = useState([]);
   const [isEvidenceDrawerOpen, setIsEvidenceDrawerOpen] = useState(false);
   const [isHintModalOpen, setIsHintModalOpen] = useState(false);
@@ -34,6 +35,7 @@ export function GameProvider({ children }) {
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [userNotes, setUserNotes] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
+  const toastTimerRef = useRef(null);
 
   // Change difficulty & re-seed
   const changeDifficulty = (newDiff) => {
@@ -46,6 +48,7 @@ export function GameProvider({ children }) {
     setMailLoggedIn(false);
     setMapNodeUnlocked(false);
     setDriveUnlocked(false);
+    setBufferDescrambled(false);
     setOpenedFiles([]);
     setCurrentStep(1);
     setIsVictoryModalOpen(false);
@@ -70,6 +73,7 @@ export function GameProvider({ children }) {
     setMailLoggedIn(false);
     setMapNodeUnlocked(false);
     setDriveUnlocked(false);
+    setBufferDescrambled(false);
     setOpenedFiles([]);
     setCurrentStep(1);
     setIsVictoryModalOpen(false);
@@ -93,6 +97,7 @@ export function GameProvider({ children }) {
         if (parsed.mailLoggedIn) setMailLoggedIn(parsed.mailLoggedIn);
         if (parsed.mapNodeUnlocked) setMapNodeUnlocked(parsed.mapNodeUnlocked);
         if (parsed.driveUnlocked) setDriveUnlocked(parsed.driveUnlocked);
+        if (parsed.bufferDescrambled) setBufferDescrambled(parsed.bufferDescrambled);
         if (parsed.openedFiles) setOpenedFiles(parsed.openedFiles);
         if (parsed.userNotes) setUserNotes(parsed.userNotes);
         if (parsed.isCaseSolved) setIsCaseSolved(true);
@@ -138,6 +143,7 @@ export function GameProvider({ children }) {
       mailLoggedIn,
       mapNodeUnlocked,
       driveUnlocked,
+      bufferDescrambled,
       openedFiles,
       userNotes,
       countdown,
@@ -150,7 +156,7 @@ export function GameProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).catch(() => {});
-  }, [mystery, difficultyLevel, currentStep, discoveredClues, mailLoggedIn, mapNodeUnlocked, driveUnlocked, openedFiles, userNotes, countdown, isCaseSolved]);
+  }, [mystery, difficultyLevel, currentStep, discoveredClues, mailLoggedIn, mapNodeUnlocked, driveUnlocked, bufferDescrambled, openedFiles, userNotes, countdown, isCaseSolved]);
 
   // Countdown timer
   useEffect(() => {
@@ -161,20 +167,30 @@ export function GameProvider({ children }) {
   }, []);
 
   const showToast = (msg) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToastMessage(msg);
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToastMessage(null);
+      toastTimerRef.current = null;
     }, 4500);
   };
 
-  const addClue = (clue) => {
+  const addClue = (clue, options = {}) => {
     if (!clue || !clue.id) return;
-    setDiscoveredClues(prev => {
-      if (prev.find(c => c.id === clue.id)) return prev;
-      sfx.playClueFound();
-      showToast(`⚡ CLUE LOGGED: ${clue.label}`);
-      return [...prev, clue];
-    });
+    const { notifyDuplicate = false } = options;
+    const alreadyExists = discoveredClues.some(c => c.id === clue.id);
+    if (alreadyExists) {
+      if (notifyDuplicate) {
+        sfx.playClick();
+        showToast(`ALREADY IN LOCKER: ${clue.label}`);
+      }
+      return;
+    }
+    sfx.playClueFound();
+    showToast(`⚡ CLUE LOGGED: ${clue.label}`);
+    setDiscoveredClues(prev => (prev.some(c => c.id === clue.id) ? prev : [...prev, clue]));
   };
 
   // Nav Handlers
@@ -292,6 +308,8 @@ export function GameProvider({ children }) {
         setMapNodeUnlocked,
         driveUnlocked,
         setDriveUnlocked,
+        bufferDescrambled,
+        setBufferDescrambled,
         openedFiles,
         setOpenedFiles,
         isEvidenceDrawerOpen,

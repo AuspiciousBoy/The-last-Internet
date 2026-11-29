@@ -1,11 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MessageSquare, AlertCircle, Terminal } from 'lucide-react';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../utils/soundFX';
+import { isSelectingInside } from '../../utils/selectionGuard';
 
 export default function ForumSite() {
-  const { mystery, navigateTo, addClue } = useGame();
-  const [activeThreadId, setActiveThreadId] = useState(mystery.forumThreads[0].id);
+  const { mystery, currentUrl, navigateTo, addClue, discoveredClues } = useGame();
+  const threadIdFromUrl = currentUrl.split('forum.net/thread/')[1]?.split('?')[0];
+  const initialThread = mystery.forumThreads.find(t => t.id === threadIdFromUrl) || mystery.forumThreads[0];
+  const [activeThreadId, setActiveThreadId] = useState(initialThread.id);
+
+  useEffect(() => {
+    const idFromUrl = currentUrl.split('forum.net/thread/')[1]?.split('?')[0];
+    const matched = mystery.forumThreads.find(t => t.id === idFromUrl) || mystery.forumThreads[0];
+    setActiveThreadId(matched.id);
+  }, [currentUrl, mystery]);
 
   const activeThread = mystery.forumThreads.find(t => t.id === activeThreadId) || mystery.forumThreads[0];
 
@@ -44,7 +53,10 @@ export default function ForumSite() {
             return (
               <div
                 key={t.id}
-                onClick={() => handleSelectThread(t)}
+                onClick={(e) => {
+                  if (isSelectingInside(e.currentTarget)) return;
+                  handleSelectThread(t);
+                }}
                 className={`p-3 border cursor-pointer transition ${
                   isSel
                     ? 'bg-[#0c1830] border-cyber-cyan'
@@ -118,21 +130,29 @@ export default function ForumSite() {
                   WHISTLEBLOWER_TELEMETRY
                 </h4>
               </div>
-              {activeThread.cluesEarned.map(clue => (
-                <div key={clue.id} className="flex items-center justify-between bg-[#040812] p-3 border border-cyber-border text-xs">
-                  <div>
-                    <span className="text-emerald-400 font-bold mr-2">[{clue.category}]</span>
-                    <span className="text-white">{clue.label}</span>
-                    <p className="text-slate-400 text-[11px] mt-0.5 font-sans">{clue.description}</p>
+              {activeThread.cluesEarned.map(clue => {
+                const isLogged = discoveredClues.some(d => d.id === clue.id);
+                return (
+                  <div key={clue.id} className="flex items-center justify-between bg-[#040812] p-3 border border-cyber-border text-xs gap-3">
+                    <div>
+                      <span className="text-emerald-400 font-bold mr-2">[{clue.category}]</span>
+                      <span className="text-white">{clue.label}</span>
+                      <p className="text-slate-400 text-[11px] mt-0.5 font-sans">{clue.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => addClue(clue, { notifyDuplicate: true })}
+                      className={`px-3 py-1 font-bold text-[11px] transition shrink-0 ${
+                        isLogged
+                          ? 'bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/70'
+                          : 'bg-cyber-cyan text-black hover:bg-cyan-300'
+                      }`}
+                    >
+                      {isLogged ? '✓ LOGGED' : 'LOG CLUE'}
+                    </button>
                   </div>
-                  <button
-                    onClick={() => addClue(clue)}
-                    className="px-3 py-1 bg-cyber-cyan text-black font-bold text-[11px] hover:bg-cyan-300 transition"
-                  >
-                    LOG CLUE
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

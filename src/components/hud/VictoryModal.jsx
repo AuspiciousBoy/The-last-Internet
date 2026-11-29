@@ -31,7 +31,7 @@ export default function VictoryModal() {
   if (!isVictoryModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 font-mono select-none overflow-y-auto">
+    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 font-mono select-text overflow-y-auto">
       <div className="max-w-3xl w-full bg-[#050914] border-2 border-emerald-500 p-6 md:p-7 shadow-[0_0_60px_rgba(16,185,129,0.25)] relative text-slate-200 text-center my-auto">
         <div className="w-12 h-12 bg-emerald-950 border border-emerald-400 flex items-center justify-center mx-auto mb-3 text-emerald-400">
           <Award className="w-7 h-7 animate-bounce" />

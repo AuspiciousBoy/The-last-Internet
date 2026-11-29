@@ -75,8 +75,20 @@ app.post('/api/verify-clue', (req, res) => {
 
   if (type === 'mail-login') {
     const { email, password } = payload || {};
-    const validEmail = email?.trim().toLowerCase() === activeMystery.targetEmail.toLowerCase();
-    const validPass = password?.trim().toLowerCase() === activeMystery.targetPassword.toLowerCase();
+    const cleanEmail = (email || '')
+      .trim()
+      .replace(/^["'`]+|["'`]+$/g, '')
+      .replace(/^(?:email|user|username|address)\s*[:=]\s*/i, '')
+      .trim()
+      .toLowerCase();
+    const cleanPass = (password || '')
+      .trim()
+      .replace(/^["'`]+|["'`]+$/g, '')
+      .replace(/^(?:password|pass|cipher|mnemonic)\s*[:=]\s*/i, '')
+      .trim()
+      .toLowerCase();
+    const validEmail = cleanEmail === activeMystery.targetEmail.toLowerCase();
+    const validPass = cleanPass === activeMystery.targetPassword.toLowerCase();
 
     if (validEmail && validPass) {
       gameState.mailLoggedIn = true;
@@ -100,7 +112,9 @@ app.post('/api/verify-clue', (req, res) => {
 
   if (type === 'maps-coords') {
     const { coords } = payload || {};
-    const cleanInput = coords?.replace(/\s+/g, '').toLowerCase() || '';
+    const nums = (coords || '').replace(/[°]/g, '').match(/-?\d+(?:\.\d+)?/g);
+    const normalizedCoords = nums && nums.length === 2 ? `${nums[0]},${nums[1]}` : (coords || '');
+    const cleanInput = normalizedCoords.replace(/\s+/g, '').toLowerCase();
     const targetClean = activeMystery.vault.coords.replace(/\s+/g, '').toLowerCase();
 
     if (cleanInput.includes(targetClean)) {
@@ -125,7 +139,13 @@ app.post('/api/verify-clue', (req, res) => {
 
   if (type === 'drive-unlock') {
     const { passphrase } = payload || {};
-    const cleanPass = passphrase?.trim().toUpperCase();
+    const cleanPass = (passphrase || '')
+      .trim()
+      .replace(/^["'`]+|["'`]+$/g, '')
+      .replace(/^(?:drive\s+)?(?:master\s+)?(?:passphrase|password|key)\s*[:=]\s*/i, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .toUpperCase();
 
     if (cleanPass === activeMystery.passphrase) {
       gameState.driveUnlocked = true;
