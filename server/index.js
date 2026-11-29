@@ -23,8 +23,20 @@ let gameState = {
   lastUpdated: new Date().toISOString()
 };
 
+const apiRouter = express.Router();
+
+// Health check endpoint for Vercel / uptime monitoring
+apiRouter.get('/health', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'the-last-internet-api',
+    runtime: process.env.VERCEL ? 'vercel-serverless' : 'node-local',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // GET current dynamic state & seed
-app.get('/api/state', (req, res) => {
+apiRouter.get('/state', (req, res) => {
   res.json({
     success: true,
     state: gameState,
@@ -34,8 +46,8 @@ app.get('/api/state', (req, res) => {
 });
 
 // POST change difficulty / re-generate procedural mystery
-app.post('/api/set-difficulty', (req, res) => {
-  const { difficulty } = req.body;
+apiRouter.post('/set-difficulty', (req, res) => {
+  const { difficulty } = req.body || {};
   currentMystery = generateMystery(difficulty || "medium");
   gameState = {
     countdownSeconds: currentMystery.meta.initialCountdownSeconds,
@@ -58,8 +70,8 @@ app.post('/api/set-difficulty', (req, res) => {
 });
 
 // POST save/sync progress
-app.post('/api/progress', (req, res) => {
-  const incoming = req.body;
+apiRouter.post('/progress', (req, res) => {
+  const incoming = req.body || {};
   gameState = {
     ...gameState,
     ...incoming,
@@ -69,8 +81,8 @@ app.post('/api/progress', (req, res) => {
 });
 
 // POST verify dynamic clue
-app.post('/api/verify-clue', (req, res) => {
-  const { type, payload, seed, difficulty } = req.body;
+apiRouter.post('/verify-clue', (req, res) => {
+  const { type, payload, seed, difficulty } = req.body || {};
   const activeMystery = seed ? generateMystery(difficulty || "medium", seed) : currentMystery;
 
   if (type === 'mail-login') {
@@ -186,11 +198,11 @@ app.post('/api/verify-clue', (req, res) => {
     }
   }
 
-  res.status(400).json({ success: false, message: "Unknown verification type." });
+  return res.status(400).json({ success: false, message: "Unknown verification type." });
 });
 
 // POST reset state
-app.post('/api/reset', (req, res) => {
+apiRouter.post('/reset', (req, res) => {
   currentMystery = generateMystery("medium");
   gameState = {
     countdownSeconds: currentMystery.meta.initialCountdownSeconds,
@@ -207,6 +219,15 @@ app.post('/api/reset', (req, res) => {
   res.json({ success: true, state: gameState, message: "System state has been reset with a newly seeded mystery." });
 });
 
-app.listen(PORT, () => {
-  console.log(`[THE LAST INTERNET API] Server running on http://localhost:${PORT}`);
-});
+// Mount under /api (standard) and / (fallback if platform strips /api prefix)
+app.use('/api', apiRouter);
+app.use('/', apiRouter);
+
+// Start standalone HTTP server when running locally (skip on Vercel serverless)
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`[THE LAST INTERNET API] Server running on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
